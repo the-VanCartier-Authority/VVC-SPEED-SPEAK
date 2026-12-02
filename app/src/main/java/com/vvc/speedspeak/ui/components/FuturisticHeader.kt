@@ -21,9 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.WifiOff
@@ -59,7 +57,6 @@ import com.vvc.speedspeak.ui.theme.TextWhite
 fun FuturisticHeader(
     engineType: TtsEngineType,
     onOpenVoiceSettings: () -> Unit,
-    onOpenCiCdInfo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -106,19 +103,6 @@ fun FuturisticHeader(
 
             // Top action buttons
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onOpenCiCdInfo,
-                    modifier = Modifier
-                        .testTag("cicd_info_button")
-                        .size(38.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = "Guía de compilación y CI/CD",
-                        tint = TextMuted
-                    )
-                }
-
                 IconButton(
                     onClick = onOpenVoiceSettings,
                     modifier = Modifier
@@ -183,7 +167,7 @@ fun FuturisticHeader(
                         letterSpacing = 0.9.sp
                     )
                     Text(
-                        text = "KITTENTTS • KOKORO",
+                        text = "VOZ DEL SISTEMA",
                         color = NeonCobalt,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
@@ -195,15 +179,15 @@ fun FuturisticHeader(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Official Branding Feature Pills from banner:
-        // [ ⚡ RÁPIDO ] [ 🧠 IA NATURAL ] [ 🔒 PRIVADO ] [ 🛡️ EN TU DISPOSITIVO ]
+        // Píldoras de características del banner:
+        // [ ⚡ RÁPIDO ] [ 🎙️ TTS LOCAL ] [ 🔒 PRIVADO ] [ 🛡️ EN TU DISPOSITIVO ]
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             BrandingPill(icon = Icons.Default.Bolt, text = "RÁPIDO", tint = NeonCobalt)
-            BrandingPill(icon = Icons.Default.Psychology, text = "IA NATURAL", tint = NeonVioletLight)
+            BrandingPill(icon = Icons.Default.RecordVoiceOver, text = "TTS LOCAL", tint = NeonVioletLight)
             BrandingPill(icon = Icons.Default.Lock, text = "PRIVADO", tint = NeonSuccess)
             BrandingPill(icon = Icons.Default.Security, text = "EN TU DISPOSITIVO", tint = Color(0xFF38BDF8))
         }

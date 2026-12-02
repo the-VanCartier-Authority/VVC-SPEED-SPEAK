@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vvc.speedspeak.model.PlaybackStatus
 import com.vvc.speedspeak.ui.components.AudioVisualizer
-import com.vvc.speedspeak.ui.components.CiCdGuideDialog
 import com.vvc.speedspeak.ui.components.DocumentAttachCard
 import com.vvc.speedspeak.ui.components.FuturisticHeader
 import com.vvc.speedspeak.ui.components.LargeTextViewer
@@ -68,7 +67,6 @@ fun MainScreen(
 
     var showVoiceDialog by remember { mutableStateOf(false) }
     var showPasteDialog by remember { mutableStateOf(false) }
-    var showCiCdDialog by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -139,8 +137,7 @@ fun MainScreen(
             // Futuristic Header with VVC SPEED SPEAK branding and badges
             FuturisticHeader(
                 engineType = engineType,
-                onOpenVoiceSettings = { showVoiceDialog = true },
-                onOpenCiCdInfo = { showCiCdDialog = true }
+                onOpenVoiceSettings = { showVoiceDialog = true }
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -212,13 +209,6 @@ fun MainScreen(
             initialText = document.fullText,
             onConfirm = { viewModel.updateManualText(it) },
             onDismiss = { showPasteDialog = false }
-        )
-    }
-
-    // CI/CD & Buildozer Guide Dialog
-    if (showCiCdDialog) {
-        CiCdGuideDialog(
-            onDismiss = { showCiCdDialog = false }
         )
     }
 }
