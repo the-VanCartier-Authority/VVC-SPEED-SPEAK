@@ -45,7 +45,6 @@ import androidx.compose.ui.window.Dialog
 import com.vvc.speedspeak.model.TtsEngineType
 import com.vvc.speedspeak.model.TtsVoice
 import com.vvc.speedspeak.ui.theme.NeonCobalt
-import com.vvc.speedspeak.ui.theme.NeonSuccess
 import com.vvc.speedspeak.ui.theme.NeonViolet
 import com.vvc.speedspeak.ui.theme.NeonVioletLight
 import com.vvc.speedspeak.ui.theme.ObsidianCard
@@ -101,7 +100,7 @@ fun VoiceEngineSelectorDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "MOTORES Y VOCES OFFLINE",
+                            text = "VOZ DEL SISTEMA • AJUSTES",
                             color = TextWhite,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -120,7 +119,7 @@ fun VoiceEngineSelectorDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Engine Selector Tabs (KittenTTS vs Kokoro vs Native)
+                // Selector de familia de perfiles (todas usan la voz del sistema)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -144,13 +143,13 @@ fun VoiceEngineSelectorDialog(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "KittenTTS",
+                                text = "Kitten",
                                 color = if (isKitten) Color.Black else TextWhite,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Black
                             )
                             Text(
-                                text = "★ PRINCIPAL",
+                                text = "VOZ SISTEMA",
                                 color = if (isKitten) Color(0xFF0F172A) else NeonCobalt,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold
@@ -170,13 +169,13 @@ fun VoiceEngineSelectorDialog(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "Kokoro-82M",
+                                text = "Kokoro",
                                 color = if (isKokoro) TextWhite else TextWhite.copy(alpha = 0.8f),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "RESPALDO",
+                                text = "VOZ SISTEMA",
                                 color = if (isKokoro) NeonVioletLight else TextMuted,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -196,13 +195,13 @@ fun VoiceEngineSelectorDialog(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "Nativo",
+                                text = "Instaladas",
                                 color = if (isNative) NeonCobalt else TextMuted,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "SISTEMA",
+                                text = "VOZ SISTEMA",
                                 color = if (isNative) NeonCobalt else TextMuted.copy(alpha = 0.7f),
                                 fontSize = 8.5.sp
                             )
@@ -249,8 +248,8 @@ fun VoiceEngineSelectorDialog(
                         if (currentEngine == TtsEngineType.KITTEN_TTS) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "✓ Sistema de respaldo automático: Si KittenTTS encuentra un fallo, conmuta a Kokoro TTS.",
-                                color = NeonSuccess,
+                                text = "ℹ Todos los perfiles usan el motor TTS de Android. El motor neuronal se integrará próximamente.",
+                                color = NeonCobalt,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -296,8 +295,8 @@ fun VoiceEngineSelectorDialog(
 
                 Text(
                     text = when (currentEngine) {
-                        TtsEngineType.KITTEN_TTS -> "VOCES KITTENTTS (KITTENML 100% OFFLINE):"
-                        TtsEngineType.KOKORO_82M -> "VOCES KOKORO TTS (82M RESPALDO):"
+                        TtsEngineType.KITTEN_TTS -> "PERFILES DE VOZ DEL SISTEMA (FAMILIA KITTEN):"
+                        TtsEngineType.KOKORO_82M -> "PERFILES DE VOZ DEL SISTEMA (FAMILIA KOKORO):"
                         TtsEngineType.NATIVE_OFFLINE -> "VOCES INSTALADAS EN EL DISPOSITIVO:"
                     },
                     color = TextMuted,
@@ -395,7 +394,7 @@ fun VoiceEngineSelectorDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Exportar Audio WAV (Motor Activo)",
+                        text = "Exportar Audio WAV (Voz del Sistema)",
                         color = NeonCobalt,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold

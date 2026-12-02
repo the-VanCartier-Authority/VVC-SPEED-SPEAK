@@ -339,32 +339,32 @@ object DocumentExtractor {
         Pair(
             "⚡ Manifiesto VVC SPEED SPEAK",
             """
-            Bienvenido a VVC SPEED SPEAK, tu sistema de síntesis y lectura acelerada 100% offline.
-            
+            Bienvenido a VVC SPEED SPEAK, tu sistema de lectura acelerada 100% offline.
+
             Diseñado para la máxima privacidad, todo el procesamiento de tus documentos PDF y archivos de texto plano se ejecuta de forma completamente local en tu dispositivo, sin requerir conexión a internet ni enviar tus datos a servidores externos.
-            
-            Con la integración de KittenTTS de KittenML como motor principal, disfrutas de voces ultra-naturales, entonación fluida y dicción sin pausas mecánicas ni tonos robóticos. Además, cuentas con Kokoro TTS como motor de respaldo automático ante cualquier fallo.
-            
+
+            La lectura se realiza con la voz del sistema de tu dispositivo, mediante perfiles que ajustan el tono para cada estilo de escucha. Un motor neuronal de voz totalmente local se integrará en una fase posterior, sin perder el funcionamiento offline.
+
             Usa los controles del reproductor para ajustar la velocidad de lectura desde cero punto cinco hasta tres veces la velocidad normal, adaptándolo a tu ritmo óptimo de comprensión auditiva.
             """.trimIndent()
         ),
         Pair(
-            "🐱 KittenTTS (KittenML) & Kokoro Dual Engine",
+            "🔊 Perfiles de voz del sistema",
             """
-            KittenTTS de KittenML ha revolucionado la síntesis local en dispositivos móviles por su extrema ligereza, baja latencia y prosodia humana en español latinoamericano.
-            
-            La arquitectura de doble motor en VVC SPEED SPEAK combina KittenTTS como procesador primario y Kokoro-82M como alternativa de alta expresividad, garantizando que nunca te quedes sin voz incluso en documentos de cientos de páginas.
-            
-            Todo funciona de manera 100% offline y en tu dispositivo.
+            VVC SPEED SPEAK lee tus documentos con la voz del sistema de Android, de forma totalmente offline y sin enviar datos a ningún servidor.
+
+            Los perfiles se organizan en las familias Kitten y Kokoro, y ajustan tono, acento e idioma para adaptar la lectura a tu gusto: narradores graves, voces cálidas o perfiles acelerados para lectura veloz.
+
+            Las familias KittenTTS y Kokoro-82M se convertirán en motores neuronales reales en una fase posterior; hasta entonces, cada perfil se apoya honestamente en el motor TTS del sistema.
             """.trimIndent()
         ),
         Pair(
             "📖 Test de Comprensión y Velocidad",
             """
             En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor.
-            
+
             Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lantejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda.
-            
+
             El resto della concluían sayo de velarte, calzas de velludo para las fiestas, con sus pantuflos de lo mesmo, y los días de entresemana se honraba con su vellorí de lo más fino.
             """.trimIndent()
         )
