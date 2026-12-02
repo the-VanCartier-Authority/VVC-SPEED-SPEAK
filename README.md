@@ -1,6 +1,6 @@
-# 🚀 VVC SPEED SPEAK
+# VVC SPEED SPEAK
 
-> **Texto → Voz → Audio** | Lector de documentos inteligente, privado y 100% offline para Android.
+> **Texto → Voz → Audio** | Lector de documentos PDF/TXT 100% offline para Android.
 
 <p align="center">
   <img src="assets/branding.png" alt="VVC SPEED SPEAK Banner" width="100%">
@@ -8,48 +8,102 @@
 
 ---
 
-## ✨ Características Principales
+## Características
 
-* **⚡ Rápido:** Procesamiento optimizado directamente en el dispositivo móvil.
-* **🧠 IA Natural:** Integración con **KittenTTS** para una síntesis de voz fluida, humana y libre de tonos robóticos.
-* **🔒 Privado:** Tus documentos y audios se procesan localmente sin enviar datos a la nube.
-* **📱 100% Offline:** Funciona sin necesidad de conexión a internet una vez instalado.
-* **📄 Lector de Documentos:** Compatible con la carga y lectura de archivos pesados en formatos **PDF** y **TXT**.
-
----
-
-## 🎨 Identidad Visual y Estética
-
-La aplicación cuenta con una interfaz de diseño futurista en modo oscuro, caracterizada por:
-* Tonos de neón morado y azul eléctrico.
-* Estética metálica y limpia.
-* Controles multimedia intuitivos (Reproducir, Pausar, Detener y control de velocidad).
-
-Los recursos oficiales de marca son:
-* `assets/ic_launcher.png`: icono de aplicación para el sistema.
-* `assets/logo.png`: logo horizontal mostrado dentro de la interfaz.
-* `assets/branding.png`: composición de referencia de la identidad visual.
+* **⚡ Rápido:** procesamiento local del documento en el dispositivo.
+* **🔒 Privado:** todo se procesa localmente; la app no declara ni un solo permiso (ni red ni almacenamiento).
+* **📱 100% offline:** funciona sin conexión una vez instalada.
+* **📄 Lector de documentos:** carga y lectura de archivos **PDF** y **TXT** de gran tamaño, con resaltado de la oración en curso.
+* **🎙️ Voz del sistema:** lectura mediante el motor TTS de Android con perfiles de tono preajustados (familias Kitten y Kokoro). **Nota honesta:** aún no hay motor neuronal integrado; KittenTTS/Kokoro-82M se integrarán en una fase posterior.
 
 ---
 
-## 🛠️ Tecnologías Utilizadas
+## Stack real
 
-* **Python** como lenguaje base de desarrollo.
-* **KittenTTS** (de KittenML) para la generación de voz local de alta calidad.
-* **Kivy / Buildozer** para la estructura móvil y compilación en Android.
-* **GitHub Actions** para la generación automática del archivo `.apk` en la nube.
+| Componente | Versión |
+| --- | --- |
+| Lenguaje | Kotlin 2.2 (Jetpack Compose, Material 3) |
+| JDK | **21** (Temurin en CI) |
+| Gradle | 9.3.1 (wrapper) con AGP 9.1.1 |
+| Android SDK | **compileSdk 36** · targetSdk 36 · minSdk 24 |
+| Síntesis de voz | `android.speech.tts.TextToSpeech` (voz del sistema) |
+| Permisos del APK | **Ninguno** |
 
-**Identificador Android:** `com.vvc.speedspeak`<br>
-**Nombre técnico Buildozer:** `vvcspeedspeak`
-
----
-
-## ⚙️ Compilación Automática (CI/CD)
-
-Este proyecto está configurado para compilarse automáticamente mediante **GitHub Actions**. Cada vez que subas cambios al repositorio principal, la acción de compilación generará el archivo instalable de Android (`.apk`) listo para descargar desde la pestaña **Actions**.
+**Identificador de aplicación:** `com.vvc.speedspeak`
 
 ---
 
-## 📄 Licencia
+## Comandos reales
 
-Este proyecto se distribuye bajo los términos de la licencia de código abierto.
+```bash
+# APK debug (firma debug estándar, sin configuración extra)
+./gradlew assembleDebug
+
+# Tests unitarios (JUnit + Robolectric)
+./gradlew testDebugUnitTest
+
+# Análisis estático (Android Lint)
+./gradlew lintDebug
+
+# APK release firmada (requiere keystore y variables de entorno)
+KEYSTORE_PATH=my-upload-key.jks STORE_PASSWORD=**** KEY_PASSWORD=**** ./gradlew assembleRelease
+
+# versionCode automático (p. ej. desde un número de build)
+VERSION_CODE=42 ./gradlew assembleRelease
+```
+
+Las APKs se generan en `app/build/outputs/apk/debug/` y `app/build/outputs/apk/release/`.
+
+Verificación de permisos del APK resultante:
+
+```bash
+$ANDROID_HOME/build-tools/36.0.0/aapt dump badging app/build/outputs/apk/release/app-release.apk | grep uses-permission
+# (sin resultados: el APK no declara permisos)
+```
+
+---
+
+## CI/CD (GitHub Actions)
+
+El workflow `.github/workflows/main.yml` ejecuta en cada push/PR a `main`:
+
+1. **JDK 21 (Temurin)** + Android SDK (platform 36, build-tools 36.0.0).
+2. **Unit tests**: `./gradlew testDebugUnitTest` (JUnit + Robolectric).
+3. **Lint**: `./gradlew lintDebug`.
+4. **Build**: `./gradlew assembleDebug assembleRelease` con `versionCode` automático (`github.run_number`).
+5. **Verificación de badging**: paso `aapt dump badging` que **falla el pipeline** si el APK declara `INTERNET` o `ACCESS_NETWORK_STATE`.
+
+**Firma estable por secrets:** define en los secrets del repositorio:
+
+- `KEYSTORE_BASE64` — keystore (JKS) codificado en base64, alias `upload`.
+- `STORE_PASSWORD` y `KEY_PASSWORD` — contraseñas del keystore y de la clave.
+
+Sin `KEYSTORE_BASE64`, la CI genera un keystore efímero solo para esa ejecución (APK instalable pero no actualizable sobre builds previos).
+
+**versionCode automático:** cada ejecución inyecta `VERSION_CODE=${{ github.run_number }}`, así el `versionCode` incrementa en cada build sin tocar el código.
+
+Los artefactos (APK debug/release firmadas y reportes de tests/lint) se publican en la pestaña **Actions**.
+
+---
+
+## Estructura del proyecto
+
+```
+app/src/main/java/com/vvc/speedspeak/
+├── MainActivity.kt        # Entrada Compose
+├── model/                 # TtsVoice, ExtractedDocument, PlaybackStatus, TtsEngineType
+├── tts/                   # OfflineTtsPlayer (TextToSpeech) + catálogos de perfiles
+├── ui/                    # MainScreen, componentes y tema Obsidian/Neón
+├── util/                  # DocumentExtractor (PDF/TXT → oraciones)
+└── viewmodel/             # VvcSpeedSpeakViewModel
+
+assets/                    # Recursos de marca (banner, logo, icono)
+```
+
+## Historia: vía Python/Kivy
+
+La vía original de desarrollo con **Python / Kivy / Buildozer** (`main.py`, `buildozer.spec`, `requirements.txt`) está archivada en la rama [`legacy/kivy-python`](https://github.com/the-VanCartier-Authority/VVC-SPEED-SPEAK/tree/legacy/kivy-python). La app nativa Kotlin/Compose de esta rama `main` es el producto oficial y único stack mantenido.
+
+## Licencia
+
+Distribuido bajo la licencia [Apache-2.0](LICENSE).
