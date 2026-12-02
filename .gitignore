@@ -16,3 +16,6 @@
 local.properties
 .env
 debug.keystore
+
+# Keystore local de firma release (generado por CI desde secrets o localmente)
+my-upload-key.jks
