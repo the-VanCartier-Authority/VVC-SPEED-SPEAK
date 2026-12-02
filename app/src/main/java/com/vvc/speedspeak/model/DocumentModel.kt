@@ -1,20 +1,28 @@
 package com.vvc.speedspeak.model
 
+/**
+ * Familias de perfiles de voz disponibles.
+ *
+ * Todas se apoyan en el motor TTS del sistema Android (100% offline): cada
+ * familia agrupa perfiles que ajustan tono y selección de voz. Los motores
+ * neuronales (KittenTTS / Kokoro-82M) se integrarán en una fase posterior;
+ * hasta entonces, el nombrado hacia el usuario es honesto: "Voz del sistema".
+ */
 enum class TtsEngineType(val label: String, val badge: String, val description: String) {
     KITTEN_TTS(
-        label = "KittenTTS (KittenML)",
-        badge = "KITTENTTS PRINCIPAL",
-        description = "Motor de síntesis neuronal principal de KittenML 100% offline. Ultra-rápido, prosodia humana fluida y libre de tonos robóticos."
+        label = "Voz del sistema (perfiles Kitten)",
+        badge = "SISTEMA • KITTEN",
+        description = "Perfiles preajustados sobre el motor TTS de Android, 100% offline. El motor neuronal KittenTTS se integrará en una fase posterior."
     ),
     KOKORO_82M(
-        label = "Kokoro TTS (82M)",
-        badge = "KOKORO RESPALDO",
-        description = "Motor neuronal secundario de respaldo (82M parámetros) que entra en acción automáticamente como alternativa o si KittenTTS presenta fallos."
+        label = "Voz del sistema (perfiles Kokoro)",
+        badge = "SISTEMA • KOKORO",
+        description = "Perfiles alternativos del motor TTS de Android, 100% offline. El motor neuronal Kokoro-82M se integrará en una fase posterior."
     ),
     NATIVE_OFFLINE(
-        label = "Android TTS Nativo",
-        badge = "MOTOR DEL SISTEMA",
-        description = "Motor de síntesis de voz del dispositivo 100% offline con soporte para todas las voces instaladas en el sistema."
+        label = "Voz del sistema (instaladas)",
+        badge = "SISTEMA • INSTALADAS",
+        description = "Todas las voces TTS instaladas en el dispositivo, 100% offline, para cada idioma disponible."
     )
 }
 

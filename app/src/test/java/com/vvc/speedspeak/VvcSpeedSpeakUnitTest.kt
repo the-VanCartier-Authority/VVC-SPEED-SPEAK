@@ -11,11 +11,6 @@ import org.junit.Test
 
 class VvcSpeedSpeakUnitTest {
     @Test
-    fun addition_isCorrect() {
-        assertEquals(4, 2 + 2)
-    }
-
-    @Test
     fun testKittenVoiceCatalog() {
         val defaultVoice = KittenVoiceCatalog.getDefaultVoice()
         assertNotNull(defaultVoice)
@@ -43,10 +38,12 @@ class VvcSpeedSpeakUnitTest {
 
     @Test
     fun testEngineTypesOrder() {
-        // KittenTTS is primary (first entry)
+        // La familia Kitten es la principal (primera entrada)
         assertEquals(TtsEngineType.KITTEN_TTS, TtsEngineType.values()[0])
-        // Kokoro is secondary (second entry)
+        // La familia Kokoro es la alternativa (segunda entrada)
         assertEquals(TtsEngineType.KOKORO_82M, TtsEngineType.values()[1])
+        // Todas las familias se presentan al usuario como "Voz del sistema"
+        assertTrue(TtsEngineType.entries.all { it.badge.startsWith("SISTEMA") })
     }
 
     @Test

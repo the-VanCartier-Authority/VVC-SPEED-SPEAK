@@ -36,11 +36,11 @@ class OfflineTtsPlayer(
     private val _availableNativeVoices = MutableStateFlow<List<TtsVoice>>(emptyList())
     val availableNativeVoices: StateFlow<List<TtsVoice>> = _availableNativeVoices.asStateFlow()
 
-    // Default: KittenTTS (KittenML) primary
+    // Perfil activo: por defecto, la familia Kitten sobre la voz del sistema
     private val _activeVoice = MutableStateFlow(KittenVoiceCatalog.getDefaultVoice())
     val activeVoice: StateFlow<TtsVoice> = _activeVoice.asStateFlow()
 
-    // Default engine: KITTEN_TTS
+    // Familia de perfiles activa (todas usan el TTS del sistema)
     private val _engineType = MutableStateFlow(TtsEngineType.KITTEN_TTS)
     val engineType: StateFlow<TtsEngineType> = _engineType.asStateFlow()
 
@@ -109,13 +109,13 @@ class OfflineTtsPlayer(
     }
 
     /**
-     * Resilient Fallback Architecture:
-     * If KittenTTS encounters an issue, automatically switch to Kokoro TTS secondary engine
-     * so reading continues uninterrupted.
+     * Reintento resiliente: si la familia de perfiles activa encuentra un error
+     * al sintetizar, se reconfigura el motor TTS del sistema con la familia
+     * alternativa para que la lectura continúe sin interrupción.
      */
     private fun handleSpeechError() {
         if (_engineType.value == TtsEngineType.KITTEN_TTS) {
-            _fallbackTriggered.value = "KittenTTS no disponible. Activando motor secundario Kokoro TTS..."
+            _fallbackTriggered.value = "Error de síntesis con el perfil actual. Reintentando con la familia de perfiles alternativa del sistema..."
             _engineType.value = TtsEngineType.KOKORO_82M
             _activeVoice.value = KokoroVoiceCatalog.getDefaultVoice()
             applyVoiceConfig()
@@ -127,7 +127,7 @@ class OfflineTtsPlayer(
 
     private fun handleEngineFailure(reason: String) {
         if (_engineType.value == TtsEngineType.KITTEN_TTS) {
-            _fallbackTriggered.value = "Fallo en KittenTTS ($reason). Cambiando a Kokoro TTS..."
+            _fallbackTriggered.value = "Fallo en la voz del sistema ($reason). Cambiando a la familia de perfiles alternativa..."
             _engineType.value = TtsEngineType.KOKORO_82M
             _activeVoice.value = KokoroVoiceCatalog.getDefaultVoice()
         } else {
@@ -312,7 +312,8 @@ class OfflineTtsPlayer(
         engine.setPitch(_speechPitch.value * pitchMultiplier)
         engine.setSpeechRate(_speechRate.value)
 
-        // Find best matching voice on device for KittenTTS / Kokoro acoustic profile or Native
+        // Busca la voz del sistema que mejor coincide con el perfil (idioma y género)
+        // para el perfil activo, o usa la voz nativa seleccionada por su identificador.
         val targetLocale = Locale.forLanguageTag(currentVoice.localeTag)
         engine.language = targetLocale
 

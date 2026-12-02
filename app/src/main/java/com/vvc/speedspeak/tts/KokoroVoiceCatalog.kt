@@ -2,6 +2,14 @@ package com.vvc.speedspeak.tts
 
 import com.vvc.speedspeak.model.TtsVoice
 
+/**
+ * Familia de perfiles "Kokoro" sobre la voz del sistema Android.
+ *
+ * Cada perfil aplica un ajuste de tono (pitch) y una preferencia de selección
+ * de voz del sistema por idioma y género. No son voces neuronales: el motor
+ * Kokoro-82M se integrará en una fase posterior y entonces estos perfiles
+ * pasarán a sintetizar con él sin cambiar su identificador.
+ */
 object KokoroVoiceCatalog {
 
     val kokoroVoices = listOf(
@@ -9,81 +17,81 @@ object KokoroVoiceCatalog {
             id = "es_m_diego",
             name = "Diego",
             localeTag = "es-MX",
-            displayName = "Diego • Español Latino",
+            displayName = "Diego • Voz del sistema (MX)",
             gender = "Masculino",
             accentFlag = "🇲🇽",
             isKokoro = true,
-            description = "Tono cálido, fluido y conversacional. Ideal para audiolibros y artículos."
+            description = "Perfil alternativo cálido (-5% de tono) para audiolibros y artículos."
         ),
         TtsVoice(
             id = "es_f_sofia",
             name = "Sofía",
             localeTag = "es-MX",
-            displayName = "Sofía • Español México",
+            displayName = "Sofía • Voz del sistema (MX)",
             gender = "Femenino",
             accentFlag = "🇲🇽",
             isKokoro = true,
-            description = "Voz expresiva, clara y suave con cadencia natural latina."
+            description = "Perfil alternativo expresivo (+8% de tono) con cadencia latina."
         ),
         TtsVoice(
             id = "es_m_carlos",
             name = "Carlos",
             localeTag = "es-ES",
-            displayName = "Carlos • Español Narrador",
+            displayName = "Carlos • Voz del sistema (ES)",
             gender = "Masculino",
             accentFlag = "🇪🇸",
             isKokoro = true,
-            description = "Resonante y autoritario, óptimo para documentos técnicos y noticias."
+            description = "Perfil alternativo grave (-10% de tono) para documentos técnicos y noticias."
         ),
         TtsVoice(
             id = "es_f_lucia",
             name = "Lucía",
             localeTag = "es-ES",
-            displayName = "Lucía • Español Estudio",
+            displayName = "Lucía • Voz del sistema (ES)",
             gender = "Femenino",
             accentFlag = "🇪🇸",
             isKokoro = true,
-            description = "Articulación cristalina y dicción precisa para lectura de alta velocidad."
+            description = "Perfil alternativo brillante (+12% de tono) para lectura a alta velocidad."
         ),
         TtsVoice(
             id = "es_m_mateo",
             name = "Mateo",
             localeTag = "es-419",
-            displayName = "Mateo • Español Dinámico",
+            displayName = "Mateo • Voz del sistema (LatAm)",
             gender = "Masculino",
             accentFlag = "🌎",
             isKokoro = true,
-            description = "Estilo enérgico y moderno, adaptado para ritmo veloz."
+            description = "Perfil alternativo dinámico (+2% de tono) para ritmo veloz."
         ),
         TtsVoice(
             id = "en_f_sarah",
             name = "Sarah",
             localeTag = "en-US",
-            displayName = "Sarah • English US Natural",
+            displayName = "Sarah • Voz del sistema (en-US)",
             gender = "Femenino",
             accentFlag = "🇺🇸",
             isKokoro = true,
-            description = "Ultra-realistic natural American voice from the Kokoro-82M core weights."
+            description = "Perfil alternativo en inglés (EE. UU.) con tono brillante (+5%)."
         ),
         TtsVoice(
             id = "en_m_michael",
             name = "Michael",
             localeTag = "en-US",
-            displayName = "Michael • English US Deep",
+            displayName = "Michael • Voz del sistema (en-US)",
             gender = "Masculino",
             accentFlag = "🇺🇸",
             isKokoro = true,
-            description = "Deep baritone tone, rich resonance for long-form reading."
+            description = "Perfil alternativo en inglés (EE. UU.) de tono profundo (-12%)."
         ),
         TtsVoice(
             id = "en_f_bella",
             name = "Bella",
             localeTag = "en-GB",
-            displayName = "Bella • English UK Studio",
+            displayName = "Bella • Voz del sistema (en-GB)",
             gender = "Femenino",
             accentFlag = "🇬🇧",
             isKokoro = true,
-            description = "British RP accent with melodic cadence and natural breath patterns."
+            description = "Perfil alternativo en inglés (R. U.) con tono melódico (+10%)."
         )
     )
 
