@@ -79,7 +79,25 @@ jobs:
         run: |
           sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'emulator' 'system-images;android-36;default;x86_64'
           sudo chown "$USER" /dev/kvm
-          printf 'no\n' | avdmanager create avd --name vvc-api36 --package 'system-images;android-36;default;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/vvc-avds"
+          avd="$ANDROID_AVD_HOME/vvc-api36.avd"
+          mkdir -p "$avd"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-36\n' "$avd" > "$ANDROID_AVD_HOME/vvc-api36.ini"
+          cat > "$avd/config.ini" <<'AVD_CONFIG'
+          AvdId=vvc-api36
+          abi.type=x86_64
+          hw.cpu.arch=x86_64
+          hw.cpu.ncore=2
+          hw.ramSize=4096
+          hw.lcd.width=480
+          hw.lcd.height=800
+          hw.lcd.density=240
+          image.sysdir.1=system-images/android-36/default/x86_64/
+          disk.dataPartition.size=4G
+          tag.id=default
+          target=android-36
+          AVD_CONFIG
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx vvc-api36
           "$ANDROID_HOME/emulator/emulator" -avd vvc-api36 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader > emulator.log 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill || true; tail -80 emulator.log' EXIT

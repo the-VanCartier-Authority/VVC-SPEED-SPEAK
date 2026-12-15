@@ -11,8 +11,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vvc.speedspeak.asr.FRAME_SAMPLES
 import com.vvc.speedspeak.asr.LocalTranscriber
+import com.vvc.speedspeak.asr.MicrophoneSession
 import com.vvc.speedspeak.asr.ParakeetModel
 import com.vvc.speedspeak.asr.Transcript
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -48,6 +51,25 @@ class LocalDictationTest {
         val permissions = manager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
             .requestedPermissions.orEmpty()
         assertTrue(Manifest.permission.RECORD_AUDIO in permissions)
+    }
+
+    @Test
+    fun microphoneProducesFramesAndStops() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.RECORD_AUDIO)
+        val session = MicrophoneSession()
+        var started = false
+        var samples = 0
+        withTimeout(10_000) {
+            session.capture(onStarted = { started = true }) { frame ->
+                assertTrue(frame.size in 1..FRAME_SAMPLES)
+                samples += frame.size
+                if (samples >= FRAME_SAMPLES * 3) session.stop()
+            }
+        }
+        assertTrue(started)
+        assertTrue(samples >= FRAME_SAMPLES * 3)
     }
 
     @Test
