@@ -26,7 +26,13 @@ internal class LocalTranscriber(context: Context, model: File) : AutoCloseable {
             .build()
     )
 
-    fun prewarm() = engine.prewarm()
+    fun prewarm() {
+        engine.prewarm()
+        // Initialize and reset the streaming path before opening the microphone.
+        engine.transcribe(FloatArray(FRAME_SAMPLES), false)
+        engine.finishStream()
+        engine.prewarm()
+    }
 
     fun push(pcm: FloatArray): List<SpeechSegment> = engine.transcribe(pcm, false).toSpeechSegments()
 

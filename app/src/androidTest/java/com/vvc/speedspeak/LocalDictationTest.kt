@@ -84,7 +84,9 @@ class LocalDictationTest {
             ).use { input -> model.outputStream().use { input.copyTo(it) } }
             assertEquals(ParakeetModel.SIZE, model.length())
             val transcript = Transcript("")
-            var observedPartial = false
+            var partialCount = 0
+            var streamingFinalCount = 0
+            var flushFinalCount = 0
             LocalTranscriber(context, model).use { engine ->
                 engine.prewarm()
                 instrumentation.context.assets.open("fleurs-es419-2001.pcm").use { audio ->
@@ -94,16 +96,21 @@ class LocalDictationTest {
                         if (bytes < 0) break
                         assertEquals(0, bytes % 2)
                         val pcm = ByteBuffer.wrap(buffer).order(ByteOrder.LITTLE_ENDIAN)
-                        transcript.update(engine.push(FloatArray(bytes / 2) { pcm.short / 32768f }))
-                        observedPartial = observedPartial || transcript.partial.isNotBlank()
+                        val segments = engine.push(FloatArray(bytes / 2) { pcm.short / 32768f })
+                        partialCount += segments.count { !it.final && it.text.isNotBlank() }
+                        streamingFinalCount += segments.count { it.final && it.text.isNotBlank() }
+                        transcript.update(segments)
                     }
                 }
-                transcript.update(engine.finish(), finished = true)
+                val tail = engine.finish()
+                flushFinalCount += tail.count { it.final && it.text.isNotBlank() }
+                transcript.update(tail, finished = true)
             }
-            assertTrue("Expected an interim hypothesis", observedPartial)
-            assertTrue("Expected both reference keywords in final text",
-                transcript.text.contains("viajeros", ignoreCase = true) &&
-                    transcript.text.contains("clima", ignoreCase = true)
+            val counts = "partial=$partialCount streamingFinal=$streamingFinalCount flushFinal=$flushFinalCount"
+            val hasKeywords = transcript.text.contains("viajeros", ignoreCase = true) &&
+                transcript.text.contains("clima", ignoreCase = true)
+            assertTrue("Expected interim and final reference words. $counts keywords=$hasKeywords",
+                partialCount > 0 && hasKeywords
             )
         } finally {
             model.delete()
