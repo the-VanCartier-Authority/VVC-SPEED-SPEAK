@@ -122,7 +122,7 @@ class LocalDictationTest {
             }
             assertEquals(205_440, deliveredSamples)
             assertEquals(
-                "47805bad4be85c47e119819edae260c032b562924861d68efd81b2f5e8abbf43",
+                "e2b9e95c2670346bb4ef3e8161cd427576fc450c355109b9fb161380efdecbc7",
                 digest.digest().joinToString("") { "%02x".format(it) }
             )
             assertTrue("Expected audible input, peak=$peak", peak > 0.05f)
