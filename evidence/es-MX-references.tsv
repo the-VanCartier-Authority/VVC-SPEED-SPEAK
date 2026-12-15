@@ -1,0 +1,37 @@
+id	condición	referencia
+MX01	habitual	El jueves voy a pasar por el mercado antes de ir a la oficina.
+MX02	habitual	Por favor, mándame la respuesta cuando termines de revisar el documento.
+MX03	habitual	Dejé las llaves junto al garrafón, en la cocina.
+MX04	habitual	Nos vemos en la banqueta frente a la papelería.
+MX05	nombres	María Fernanda Muñoz y José Luis Xochipiltecatl confirmaron la cita.
+MX06	nombres	Guillermo Téllez reservó una mesa para Sofía Domínguez.
+MX07	nombres	El camión sale de Nezahualcóyotl y termina en Tlalnepantla.
+MX08	nombres	Pasaremos por Calzada de Tlalpan rumbo a Azcapotzalco.
+MX09	direcciones	Avenida Insurgentes Sur 752, interior 3, colonia Del Valle, código postal 03100.
+MX10	direcciones	Calle de la República número 18, departamento 4 B, Puebla.
+MX11	direcciones	Entrega en la esquina de avenida Revolución y Eje 6 Sur.
+MX12	cantidades	La factura asciende a 12 450 pesos con 75 centavos.
+MX13	cantidades	Agrega 3.5 litros de agua y 250 gramos de arroz.
+MX14	cantidades	El descuento fue de 17 por ciento y el total quedó en 839 pesos.
+MX15	cantidades	Mi folio es 0186, con un cero al principio.
+MX16	fechas	La entrega es el 3 de julio de 2027, a las ocho y media.
+MX17	fechas	Reagenda la llamada del martes al viernes 29 de enero.
+MX18	fechas	Son las 18:45 y la junta empieza en quince minutos.
+MX19	puntuación	¿Cuándo llega el paquete? ¡Avísame en cuanto lo tengas!
+MX20	puntuación	Compré manzanas, tortillas, jitomates y dos aguacates.
+MX21	puntuación	Mariana dijo: «La reserva está a nombre de Alejandra».
+MX22	fonética	Vamos a ver si José tuvo que reparar el tubo de cobre.
+MX23	fonética	Él hizo un dibujo con la sierra al fondo y la cierra al terminar.
+MX24	fonética	Calló un segundo cuando el lápiz se cayó de la mesa.
+MX25	repetición voluntaria	No, no cambies el número. Quise decir cuarenta, cuarenta exactos.
+MX26	autocorrección	Saldremos el lunes, perdón, el martes al mediodía.
+MX27	pausas	Marcador ámbar. Después de la pausa sigue marcador jade. El último es marcador violeta.
+MX28	pausas	Inicio uno. Tras dos segundos llega centro dos. Finalmente, cierre tres.
+MX29	velocidad rápida	Confirma el viaje, revisa el tráfico, avisa a la recepción y apunta el nuevo horario.
+MX30	velocidad lenta	Hoy necesito tres copias del acta y una constancia de domicilio.
+MX31	ruido moderado	La cita del dentista quedó para el miércoles a las cuatro.
+MX32	ruido moderado	El último vagón va hacia Pantitlán y se detiene en todas las estaciones.
+MX33	distancia	Deja el sobre azul en el segundo cajón del escritorio.
+MX34	distancia	Recuerda cancelar la entrega antes de las nueve de la mañana.
+MX35	larga	Antes de salir de la casa voy a revisar si dejé cerrada la ventana de la cocina, llamar a mi hermana para confirmar la dirección y guardar el recibo del estacionamiento porque lo necesito para el informe de gastos de esta semana.
+MX36	larga	El proyecto comienza el próximo mes y necesitamos registrar las fechas de entrega, confirmar por escrito quién recibe cada material y avisar con tiempo cuando una modificación afecte al personal de las otras sucursales.
