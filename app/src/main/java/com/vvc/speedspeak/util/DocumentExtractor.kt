@@ -8,10 +8,30 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.io.IOException
 import java.util.Locale
 import java.util.zip.InflaterInputStream
 
 object DocumentExtractor {
+    private const val MAX_SOURCE_BYTES = 16 * 1024 * 1024
+    private const val MAX_DECODED_BYTES = 32 * 1024 * 1024
+
+    class DocumentReadException(message: String) : IOException(message)
+
+    private fun readBounded(input: InputStream, limit: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var count = input.read(buffer)
+        while (count >= 0) {
+            if (count > limit - output.size()) {
+                throw DocumentReadException("El documento supera el límite de procesamiento local.")
+            }
+            output.write(buffer, 0, count)
+            count = input.read(buffer)
+        }
+        return output.toByteArray()
+    }
+
 
     suspend fun extractFromUri(context: Context, uri: Uri): ExtractedDocument = withContext(Dispatchers.IO) {
         val contentResolver = context.contentResolver
@@ -39,7 +59,7 @@ object DocumentExtractor {
     }
 
     private fun extractTxtText(inputStream: InputStream): String {
-        return inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        return inputStream.use { readBounded(it, MAX_SOURCE_BYTES).toString(Charsets.UTF_8) }
     }
 
     /**
@@ -47,18 +67,21 @@ object DocumentExtractor {
      * Decodes FlateDecode streams and parses standard PDF text operators (BT ... ET, Tj, TJ).
      */
     fun extractPdfText(inputStream: InputStream): String {
-        val bytes = inputStream.use { it.readBytes() }
+        val bytes = inputStream.use { readBounded(it, MAX_SOURCE_BYTES) }
         val sb = StringBuilder()
 
         // 1. Look for stream objects and decode them
         val streamMarkers = findStreamMarkers(bytes)
+        var remaining = MAX_DECODED_BYTES
         for ((start, end, isFlate) in streamMarkers) {
             val streamBytes = bytes.copyOfRange(start, end)
             val decodedBytes = if (isFlate) {
-                inflateSafely(streamBytes)
+                inflateSafely(streamBytes, remaining)
             } else {
                 streamBytes
             }
+            remaining -= decodedBytes.size
+            if (remaining < 0) throw DocumentReadException("El PDF supera el límite de procesamiento local.")
             if (decodedBytes.isNotEmpty()) {
                 val streamContent = String(decodedBytes, Charsets.ISO_8859_1)
                 val textFromStream = parsePdfTextStream(streamContent)
@@ -79,12 +102,10 @@ object DocumentExtractor {
             }
         }
 
-        // If still empty or minimal, provide a helpful notice with readable strings
         if (extracted.isBlank()) {
-            extracted = extractReadableStrings(bytes)
+            throw DocumentReadException("No se pudo extraer texto seleccionable. El PDF puede estar escaneado o usar un formato no compatible.")
         }
-
-        return if (extracted.isNotBlank()) extracted else "No se pudo extraer texto seleccionable del archivo PDF. Puede ser un documento escaneado como imagen."
+        return extracted
     }
 
     private data class StreamMarker(val start: Int, val end: Int, val isFlate: Boolean)
@@ -150,22 +171,14 @@ object DocumentExtractor {
         return false
     }
 
-    private fun inflateSafely(compressed: ByteArray): ByteArray {
-        return try {
-            InflaterInputStream(ByteArrayInputStream(compressed)).use { inflater ->
-                val buffer = ByteArray(4096)
-                val out = ByteArrayOutputStream()
-                var read: Int
-                while (inflater.read(buffer).also { read = it } != -1) {
-                    out.write(buffer, 0, read)
-                }
-                out.toByteArray()
-            }
-        } catch (_: Exception) {
-            // If decompression fails (e.g., partial block or not zlib), return original
-            compressed
+    private fun inflateSafely(compressed: ByteArray, limit: Int): ByteArray =
+        try {
+            InflaterInputStream(ByteArrayInputStream(compressed)).use { readBounded(it, limit) }
+        } catch (e: DocumentReadException) {
+            throw e
+        } catch (_: IOException) {
+            byteArrayOf()
         }
-    }
 
     private fun parsePdfTextStream(streamContent: String): String {
         val textBuilder = StringBuilder()
@@ -276,26 +289,6 @@ object DocumentExtractor {
             }
         }
         return clean.toString()
-    }
-
-    private fun extractReadableStrings(bytes: ByteArray): String {
-        val out = StringBuilder()
-        var current = StringBuilder()
-        for (b in bytes) {
-            val ch = b.toInt().toChar()
-            if (ch in ' '..'~' || ch in 'á'..'ú' || ch in 'Á'..'Ú' || ch == 'ñ' || ch == 'Ñ') {
-                current.append(ch)
-            } else {
-                if (current.length >= 4) {
-                    val word = current.toString()
-                    if (!word.startsWith("/") && !word.startsWith("obj") && !word.startsWith("xref")) {
-                        out.append(word).append(" ")
-                    }
-                }
-                current = StringBuilder()
-            }
-        }
-        return out.toString().trim()
     }
 
     fun buildExtractedDocument(fileName: String, fileType: String, text: String): ExtractedDocument {

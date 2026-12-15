@@ -7,6 +7,7 @@ import com.vvc.speedspeak.util.DocumentExtractor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class VvcSpeedSpeakUnitTest {
@@ -44,6 +45,20 @@ class VvcSpeedSpeakUnitTest {
         assertEquals(TtsEngineType.KOKORO_82M, TtsEngineType.values()[1])
         // Todas las familias se presentan al usuario como "Voz del sistema"
         assertTrue(TtsEngineType.entries.all { it.badge.startsWith("SISTEMA") })
+    }
+
+    @Test
+    fun pdfMetadataIsNotTreatedAsDocumentText() {
+        val pdf = "%PDF-1.4\n1 0 obj\n<< /Author (Texto de metadatos) >>\nendobj\n%%EOF"
+        assertThrows(DocumentExtractor.DocumentReadException::class.java) {
+            DocumentExtractor.extractPdfText(pdf.byteInputStream())
+        }
+    }
+
+    @Test
+    fun simplePdfTextStreamRemainsReadable() {
+        val pdf = "%PDF-1.4\n<<>>\nstream\nBT (Hola Mexico.) Tj ET\nendstream\n%%EOF"
+        assertEquals("Hola Mexico.", DocumentExtractor.extractPdfText(pdf.byteInputStream()))
     }
 
     @Test

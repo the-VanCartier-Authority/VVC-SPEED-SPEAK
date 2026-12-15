@@ -12,10 +12,14 @@ import com.vvc.speedspeak.tts.KittenVoiceCatalog
 import com.vvc.speedspeak.tts.KokoroVoiceCatalog
 import com.vvc.speedspeak.tts.OfflineTtsPlayer
 import com.vvc.speedspeak.util.DocumentExtractor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class VvcSpeedSpeakViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -48,41 +52,54 @@ class VvcSpeedSpeakViewModel(application: Application) : AndroidViewModel(applic
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    private var importJob: Job? = null
+
     init {
         // Load default sample document
         val defaultSample = DocumentExtractor.sampleDocuments.first()
         loadSample(defaultSample.first, defaultSample.second)
     }
 
+    private fun cancelImport() {
+        importJob?.cancel()
+        _isLoading.value = false
+    }
+
     fun loadUri(uri: Uri) {
-        viewModelScope.launch {
+        cancelImport()
+        importJob = viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
             try {
                 val doc = DocumentExtractor.extractFromUri(getApplication(), uri)
                 _document.value = doc
                 player.setSentences(doc.sentences)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _errorMessage.value = "Error al procesar archivo: ${e.localizedMessage ?: "Formato no compatible"}"
-            } finally {
-                _isLoading.value = false
+                _errorMessage.value = (e as? DocumentExtractor.DocumentReadException)?.message
+                    ?: "No se pudo leer el archivo seleccionado."
             }
+            _isLoading.value = false
         }
     }
 
     fun loadSample(title: String, content: String) {
+        cancelImport()
         val doc = DocumentExtractor.buildExtractedDocument(title, "TEXTO DEMO", content)
         _document.value = doc
         player.setSentences(doc.sentences)
     }
 
     fun updateManualText(text: String) {
+        cancelImport()
         val doc = DocumentExtractor.buildExtractedDocument("Texto Editado", "MANUAL", text)
         _document.value = doc
         player.setSentences(doc.sentences)
     }
 
     fun clearDocument() {
+        cancelImport()
         player.stop()
         _document.value = ExtractedDocument.empty()
         player.setSentences(emptyList())
@@ -149,18 +166,29 @@ class VvcSpeedSpeakViewModel(application: Application) : AndroidViewModel(applic
         player.dismissFallbackNotice()
     }
 
-    fun exportCurrentSpeechToAudio() {
+    fun exportCurrentSpeechToAudio(destination: Uri) {
         val text = _document.value.fullText
-        if (text.isBlank()) {
-            _errorMessage.value = "No hay texto para exportar."
-            return
-        }
-        _exportMessage.value = "Generando archivo de audio local (WAV)..."
+        _exportMessage.value = "Generando archivo de audio local (WAV)…"
         player.exportToFile(text) { file ->
-            if (file != null && file.exists()) {
-                _exportMessage.value = "Audio exportado con éxito en: ${file.name} (${file.length() / 1024} KB)"
-            } else {
-                _exportMessage.value = "No se pudo generar el archivo de audio."
+            if (file == null) {
+                _exportMessage.value = "La voz local no pudo generar el WAV. Prueba con un texto más corto."
+                return@exportToFile
+            }
+            viewModelScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val output = getApplication<Application>().contentResolver.openOutputStream(destination, "wt")
+                            ?: error("No se pudo abrir el destino")
+                        output.use { stream -> file.inputStream().use { it.copyTo(stream) } }
+                    }
+                    _exportMessage.value = "Audio WAV guardado."
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    _exportMessage.value = "No se pudo guardar el WAV en el destino seleccionado."
+                } finally {
+                    file.delete()
+                }
             }
         }
     }

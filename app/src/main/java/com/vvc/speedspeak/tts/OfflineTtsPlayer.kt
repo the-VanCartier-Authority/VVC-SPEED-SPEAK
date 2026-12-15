@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import com.vvc.speedspeak.model.PlaybackStatus
 import com.vvc.speedspeak.model.TtsEngineType
 import com.vvc.speedspeak.model.TtsVoice
@@ -23,6 +24,12 @@ class OfflineTtsPlayer(
 
     private var tts: TextToSpeech? = null
     private var isInitialized = false
+    private var localVoiceReady = false
+    private var nextUtteranceId = 0L
+    private var currentUtterance: String? = null
+    private var pendingExport: AudioExport? = null
+
+    private data class AudioExport(val id: String, val file: File, val complete: (File?) -> Unit)
 
     private val _playbackStatus = MutableStateFlow(PlaybackStatus.IDLE)
     val playbackStatus: StateFlow<PlaybackStatus> = _playbackStatus.asStateFlow()
@@ -54,34 +61,34 @@ class OfflineTtsPlayer(
     val speechPitch: StateFlow<Float> = _speechPitch.asStateFlow()
 
     private var sentences: List<String> = emptyList()
-    private var isPaused = false
 
     init {
         tts = TextToSpeech(context.applicationContext, this)
     }
 
     override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS) {
-            isInitialized = true
-            setupProgressListener()
-            loadAvailableVoices()
-            applyVoiceConfig()
-        } else {
-            handleEngineFailure("Error de inicialización TTS")
+        scope.launch(Dispatchers.Main) {
+            if (tts == null) return@launch
+            if (status == TextToSpeech.SUCCESS) {
+                isInitialized = true
+                setupProgressListener()
+                loadAvailableVoices()
+                applyVoiceConfig()
+            } else {
+                showPlaybackError("No se pudo iniciar la voz del sistema.")
+            }
         }
     }
 
     private fun setupProgressListener() {
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {
-                scope.launch(Dispatchers.Main) {
-                    _playbackStatus.value = PlaybackStatus.PLAYING
-                }
-            }
+            override fun onStart(utteranceId: String?) = Unit
 
             override fun onDone(utteranceId: String?) {
                 scope.launch(Dispatchers.Main) {
-                    if (isPaused) return@launch
+                    if (finishExport(utteranceId, succeeded = true)) return@launch
+                    if (utteranceId == null || utteranceId != currentUtterance) return@launch
+                    currentUtterance = null
                     val nextIndex = _currentSentenceIndex.value + 1
                     if (nextIndex < sentences.size) {
                         _currentSentenceIndex.value = nextIndex
@@ -95,17 +102,32 @@ class OfflineTtsPlayer(
 
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
-                scope.launch(Dispatchers.Main) {
-                    handleSpeechError()
-                }
+                reportError(utteranceId)
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
+                reportError(utteranceId)
+            }
+
+            private fun reportError(utteranceId: String?) {
                 scope.launch(Dispatchers.Main) {
+                    if (finishExport(utteranceId, succeeded = false)) return@launch
+                    if (utteranceId == null || utteranceId != currentUtterance) return@launch
+                    currentUtterance = null
                     handleSpeechError()
                 }
             }
         })
+    }
+
+    private fun finishExport(id: String?, succeeded: Boolean): Boolean {
+        val export = pendingExport ?: return false
+        if (id != export.id) return false
+        pendingExport = null
+        val output = export.file.takeIf { succeeded && it.length() > 0 }
+        if (output == null) export.file.delete()
+        export.complete(output)
+        return true
     }
 
     /**
@@ -121,18 +143,13 @@ class OfflineTtsPlayer(
             applyVoiceConfig()
             speakCurrentSentence()
         } else {
-            _playbackStatus.value = PlaybackStatus.ERROR
+            showPlaybackError("La voz local no pudo leer esta frase.")
         }
     }
 
-    private fun handleEngineFailure(reason: String) {
-        if (_engineType.value == TtsEngineType.KITTEN_TTS) {
-            _fallbackTriggered.value = "Fallo en la voz del sistema ($reason). Cambiando a la familia de perfiles alternativa..."
-            _engineType.value = TtsEngineType.KOKORO_82M
-            _activeVoice.value = KokoroVoiceCatalog.getDefaultVoice()
-        } else {
-            _playbackStatus.value = PlaybackStatus.ERROR
-        }
+    private fun showPlaybackError(message: String) {
+        _playbackStatus.value = PlaybackStatus.ERROR
+        _fallbackTriggered.value = message
     }
 
     fun dismissFallbackNotice() {
@@ -143,7 +160,7 @@ class OfflineTtsPlayer(
         tts?.let { engine ->
             val nativeList = mutableListOf<TtsVoice>()
             try {
-                val voices = engine.voices ?: emptySet()
+                val voices = localVoices(engine)
                 for (v in voices) {
                     val locale = v.locale
                     val isSpanish = locale.language.equals("es", ignoreCase = true)
@@ -189,17 +206,18 @@ class OfflineTtsPlayer(
     }
 
     fun play() {
-        if (sentences.isEmpty()) return
-        isPaused = false
-        if (!isInitialized) return
+        if (sentences.isEmpty() || pendingExport != null) return
+        if (!isInitialized || !localVoiceReady) {
+            showPlaybackError("No hay una voz local disponible para este idioma. Revisa las voces instaladas de Android.")
+            return
+        }
         _playbackStatus.value = PlaybackStatus.PLAYING
         speakCurrentSentence()
     }
 
     fun pause() {
         if (_playbackStatus.value == PlaybackStatus.PLAYING) {
-            isPaused = true
-            tts?.stop()
+            stopUtterance()
             _playbackStatus.value = PlaybackStatus.PAUSED
         }
     }
@@ -211,8 +229,7 @@ class OfflineTtsPlayer(
     }
 
     fun stop() {
-        isPaused = false
-        tts?.stop()
+        stopUtterance()
         _playbackStatus.value = PlaybackStatus.IDLE
         _currentSentenceIndex.value = 0
     }
@@ -220,7 +237,7 @@ class OfflineTtsPlayer(
     fun skipPrevious() {
         if (sentences.isEmpty()) return
         val wasPlaying = _playbackStatus.value == PlaybackStatus.PLAYING
-        tts?.stop()
+        stopUtterance()
         val target = maxOf(0, _currentSentenceIndex.value - 1)
         _currentSentenceIndex.value = target
         if (wasPlaying) {
@@ -231,7 +248,7 @@ class OfflineTtsPlayer(
     fun skipNext() {
         if (sentences.isEmpty()) return
         val wasPlaying = _playbackStatus.value == PlaybackStatus.PLAYING
-        tts?.stop()
+        stopUtterance()
         val target = minOf(sentences.size - 1, _currentSentenceIndex.value + 1)
         _currentSentenceIndex.value = target
         if (wasPlaying) {
@@ -242,7 +259,7 @@ class OfflineTtsPlayer(
     fun seekToSentence(index: Int) {
         if (index in sentences.indices) {
             val wasPlaying = _playbackStatus.value == PlaybackStatus.PLAYING
-            tts?.stop()
+            stopUtterance()
             _currentSentenceIndex.value = index
             if (wasPlaying) {
                 speakCurrentSentence()
@@ -298,7 +315,21 @@ class OfflineTtsPlayer(
         }
     }
 
+    private fun localVoices(engine: TextToSpeech): List<Voice> =
+        runCatching {
+            engine.voices.orEmpty().filter { voice ->
+                !voice.isNetworkConnectionRequired && "notInstalled" !in voice.features.orEmpty()
+            }
+        }.getOrDefault(emptyList())
+
+    private fun stopUtterance() {
+        currentUtterance = null
+        if (pendingExport == null) tts?.stop()
+    }
+
     private fun applyVoiceConfig() {
+        localVoiceReady = false
+        if (!isInitialized) return
         val engine = tts ?: return
         val currentVoice = _activeVoice.value
         val engineType = _engineType.value
@@ -312,81 +343,66 @@ class OfflineTtsPlayer(
         engine.setPitch(_speechPitch.value * pitchMultiplier)
         engine.setSpeechRate(_speechRate.value)
 
-        // Busca la voz del sistema que mejor coincide con el perfil (idioma y género)
-        // para el perfil activo, o usa la voz nativa seleccionada por su identificador.
         val targetLocale = Locale.forLanguageTag(currentVoice.localeTag)
-        engine.language = targetLocale
-
-        try {
-            val voices = engine.voices
-            if (voices != null) {
-                val matched = voices.find { v ->
-                    if (engineType == TtsEngineType.KITTEN_TTS || engineType == TtsEngineType.KOKORO_82M) {
-                        v.locale.language == targetLocale.language &&
-                            (currentVoice.gender == "Femenino" && (v.name.contains("f", true) || v.name.contains("female", true)) ||
-                             currentVoice.gender == "Masculino" && (v.name.contains("m", true) || v.name.contains("male", true)))
-                    } else {
-                        v.name == currentVoice.id
-                    }
-                } ?: voices.find { it.locale.language == targetLocale.language }
-
-                if (matched != null) {
-                    engine.voice = matched
-                }
-            }
-        } catch (_: Exception) {
-            // ignore
+        val voices = localVoices(engine)
+        val selected = if (engineType == TtsEngineType.NATIVE_OFFLINE && !currentVoice.isKitten && !currentVoice.isKokoro) {
+            voices.firstOrNull { it.name == currentVoice.id }
+        } else {
+            voices.firstOrNull { it.locale == targetLocale }
+                ?: voices.firstOrNull { it.locale.language == targetLocale.language }
         }
+        localVoiceReady = selected != null &&
+            runCatching { engine.setVoice(selected) == TextToSpeech.SUCCESS }.getOrDefault(false)
     }
 
     private fun speakCurrentSentence() {
-        val idx = _currentSentenceIndex.value
-        if (idx in sentences.indices) {
-            val sentence = sentences[idx].trim()
-            if (sentence.isNotBlank()) {
-                val params = Bundle()
-                val utteranceId = "vvc_utterance_$idx"
-                tts?.speak(sentence, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
-            } else {
-                // empty sentence, advance
-                if (idx + 1 < sentences.size) {
-                    _currentSentenceIndex.value = idx + 1
-                    speakCurrentSentence()
-                } else {
-                    _playbackStatus.value = PlaybackStatus.COMPLETED
-                }
-            }
+        if (!localVoiceReady) {
+            stopUtterance()
+            showPlaybackError("No hay una voz local disponible para este idioma.")
+            return
+        }
+        val sentence = sentences.getOrNull(_currentSentenceIndex.value)?.trim() ?: return
+        if (sentence.length > TextToSpeech.getMaxSpeechInputLength()) {
+            stopUtterance()
+            showPlaybackError("Esta frase supera el límite de la voz de Android.")
+            return
+        }
+        val id = "vvc_read_${++nextUtteranceId}"
+        currentUtterance = id
+        if (tts?.speak(sentence, TextToSpeech.QUEUE_FLUSH, Bundle(), id) != TextToSpeech.SUCCESS) {
+            currentUtterance = null
+            handleSpeechError()
         }
     }
 
-    /**
-     * Synthesizes all extracted text to a local audio WAV file offline.
-     */
     fun exportToFile(text: String, onComplete: (File?) -> Unit) {
-        if (!isInitialized || text.isBlank()) {
+        if (!localVoiceReady || pendingExport != null || text.isBlank() ||
+            text.length > TextToSpeech.getMaxSpeechInputLength()
+        ) {
             onComplete(null)
             return
         }
-        scope.launch(Dispatchers.IO) {
-            try {
-                val outputDir = File(context.cacheDir, "vvc_audio_exports")
-                if (!outputDir.exists()) outputDir.mkdirs()
-                val outputFile = File(outputDir, "vvc_speed_speak_${System.currentTimeMillis()}.wav")
-
-                val params = Bundle()
-                val utteranceId = "vvc_export_${System.currentTimeMillis()}"
-
-                tts?.synthesizeToFile(text, params, outputFile, utteranceId)
-                onComplete(outputFile)
-            } catch (_: Exception) {
-                onComplete(null)
-            }
+        stop()
+        val output = runCatching {
+            File.createTempFile("vvc-speech-", ".wav", context.cacheDir)
+        }.getOrNull()
+        if (output == null) {
+            onComplete(null)
+            return
+        }
+        val id = "vvc_export_${++nextUtteranceId}"
+        pendingExport = AudioExport(id, output, onComplete)
+        if (tts?.synthesizeToFile(text, Bundle(), output, id) != TextToSpeech.SUCCESS) {
+            finishExport(id, succeeded = false)
         }
     }
 
     fun shutdown() {
-        tts?.stop()
+        val export = pendingExport
+        pendingExport = null
+        stopUtterance()
         tts?.shutdown()
         tts = null
+        export?.file?.delete()
     }
 }

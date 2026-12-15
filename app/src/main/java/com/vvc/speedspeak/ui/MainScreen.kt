@@ -100,6 +100,10 @@ fun MainScreen(
         }
     }
 
+    val wavDestination = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("audio/wav")
+    ) { uri -> uri?.let(viewModel::exportCurrentSpeechToAudio) }
+
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
 
     Scaffold(
@@ -198,7 +202,7 @@ fun MainScreen(
             onSelectEngine = { viewModel.setEngineType(it) },
             onSelectVoice = { viewModel.setVoice(it) },
             onPitchChanged = { viewModel.setPitch(it) },
-            onExportAudio = { viewModel.exportCurrentSpeechToAudio() },
+            onExportAudio = { wavDestination.launch("vvc-speed-speak.wav") },
             onDismiss = { showVoiceDialog = false }
         )
     }
