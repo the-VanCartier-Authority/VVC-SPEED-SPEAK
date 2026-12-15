@@ -100,7 +100,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx vvc-api36
           "$ANDROID_HOME/emulator/emulator" -avd vvc-api36 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader > emulator.log 2>&1 &
           emulator_pid=$!
-          trap 'adb emu kill || true; tail -80 emulator.log' EXIT
+          trap 'adb logcat -d -t 2000 > android-test-logcat.txt || true; adb emu kill || true; tail -40 emulator.log' EXIT
           timeout 180 bash -c 'until adb get-state 2>/dev/null | grep -qx device; do kill -0 "$1" || exit 1; sleep 3; done' _ "$emulator_pid"
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
           adb shell input keyevent 82
@@ -110,8 +110,10 @@ jobs:
             --output "$model"
           printf '%s  %s\n' '66c5a74cf6c2c1d2b990901f6cece5bb53e3214dbceafa0989900a6f0eeb3504' "$model" | sha256sum --check
           adb push "$model" /data/local/tmp/vvc-parakeet.litertlm
+          adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
           adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
           ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.verifyAsr=true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -119,5 +121,6 @@ jobs:
           name: VVC-SPEED-SPEAK-instrumentation
           path: |
             emulator.log
+            android-test-logcat.txt
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/

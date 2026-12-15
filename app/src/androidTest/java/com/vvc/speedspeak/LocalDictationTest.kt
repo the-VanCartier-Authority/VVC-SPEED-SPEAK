@@ -3,6 +3,8 @@ package com.vvc.speedspeak
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +27,8 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class LocalDictationTest {
@@ -77,7 +81,7 @@ class LocalDictationTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         assumeTrue(InstrumentationRegistry.getArguments().getString("verifyAsr") == "true")
         val context = instrumentation.targetContext
-        val model = File(context.cacheDir, "instrumentation-parakeet.litertlm")
+        val model = File(context.cacheDir, ParakeetModel.FILE_NAME)
         try {
             ParcelFileDescriptor.AutoCloseInputStream(
                 instrumentation.uiAutomation.executeShellCommand("cat /data/local/tmp/vvc-parakeet.litertlm")
@@ -87,16 +91,26 @@ class LocalDictationTest {
             var partialCount = 0
             var streamingFinalCount = 0
             var flushFinalCount = 0
+            var deliveredSamples = 0
+            var peak = 0f
+            val digest = MessageDigest.getInstance("SHA-256")
             LocalTranscriber(context, model).use { engine ->
                 engine.prewarm()
                 instrumentation.context.assets.open("fleurs-es419-2001.pcm").use { audio ->
                     val buffer = ByteArray(FRAME_SAMPLES * 2)
+                    val start = SystemClock.elapsedRealtime()
                     while (true) {
                         val bytes = audio.read(buffer)
                         if (bytes < 0) break
                         assertEquals(0, bytes % 2)
+                        digest.update(buffer, 0, bytes)
                         val pcm = ByteBuffer.wrap(buffer).order(ByteOrder.LITTLE_ENDIAN)
-                        val segments = engine.push(FloatArray(bytes / 2) { pcm.short / 32768f })
+                        val frame = FloatArray(bytes / 2) { pcm.short / 32768f }
+                        peak = maxOf(peak, frame.maxOfOrNull { abs(it) } ?: 0f)
+                        deliveredSamples += frame.size
+                        val due = start + deliveredSamples * 1000L / 16000
+                        SystemClock.sleep(maxOf(0L, due - SystemClock.elapsedRealtime()))
+                        val segments = engine.push(frame)
                         partialCount += segments.count { !it.final && it.text.isNotBlank() }
                         streamingFinalCount += segments.count { it.final && it.text.isNotBlank() }
                         transcript.update(segments)
@@ -106,7 +120,14 @@ class LocalDictationTest {
                 flushFinalCount += tail.count { it.final && it.text.isNotBlank() }
                 transcript.update(tail, finished = true)
             }
+            assertEquals(205_440, deliveredSamples)
+            assertEquals(
+                "47805bad4be85c47e119819edae260c032b562924861d68efd81b2f5e8abbf43",
+                digest.digest().joinToString("") { "%02x".format(it) }
+            )
+            assertTrue("Expected audible input, peak=$peak", peak > 0.05f)
             val counts = "partial=$partialCount streamingFinal=$streamingFinalCount flushFinal=$flushFinalCount"
+            Log.i("VvcAsrInstrumentedTest", "$counts samples=$deliveredSamples peak=$peak")
             val hasKeywords = transcript.text.contains("viajeros", ignoreCase = true) &&
                 transcript.text.contains("clima", ignoreCase = true)
             assertTrue("Expected interim and final reference words. $counts keywords=$hasKeywords",

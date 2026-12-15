@@ -16,13 +16,16 @@ internal class LocalTranscriber(context: Context, model: File) : AutoCloseable {
         .setModelAssetPath(model.absolutePath)
         .build()
 
+    private val cache = File(context.cacheDir, "asr-runtime").apply { mkdirs() }
+
     private val engine = AudioTranscriber.createFromOptions(
         context,
         AudioTranscriber.AudioTranscriberOptions.builder()
             .setBaseOptions(baseOptions)
             .setSampleRateHz(SAMPLE_RATE)
             .setEnableInterimResults(true)
-            .setModelArchitecture(AudioTranscriber.ModelArchitecture.AUTO)
+            .setModelArchitecture(AudioTranscriber.ModelArchitecture.OMNI)
+            .setCacheDir(cache.absolutePath)
             .build()
     )
 
