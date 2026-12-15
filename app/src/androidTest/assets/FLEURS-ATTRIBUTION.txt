@@ -1,0 +1,5 @@
+FLEURS, Google, https://huggingface.co/datasets/google/fleurs
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Original sample: es_419 test, first recording of ID 2001
+Adaptation: decoded mono 16 kHz waveform to little-endian PCM16, no change in speech.
+All voice data is bundled only in the instrumentation APK.

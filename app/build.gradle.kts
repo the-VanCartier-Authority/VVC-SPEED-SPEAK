@@ -63,6 +63,14 @@ android {
 // Dependencias mínimas para la app Compose offline: nada de Firebase, Room,
 // Moshi, Retrofit, OkHttp, Coil ni KSP (la app no usa red ni base de datos).
 dependencies {
+  implementation(libs.mediapipe.audio) {
+    // AudioTranscriber uses native inference directly and requires no logging transport.
+    exclude(group = "com.google.android.datatransport")
+  }
+  constraints {
+    implementation(libs.guava.android)
+    implementation(libs.protobuf.lite)
+  }
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.material.icons.core)
