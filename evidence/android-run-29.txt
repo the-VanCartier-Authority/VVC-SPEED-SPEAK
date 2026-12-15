@@ -1,0 +1,28 @@
+GitHub Actions 49454840342, revisión 0663d4affcec9b24e57af8ac8892651e7e7899f5.
+Emulador Android 16 (API 36), x86_64, airplane_mode_on=1.
+Instrumentación: 6 pruebas, 0 fallos, 0 errores, 0 omitidas.
+copiesTheEditedTextWithoutChangingNumbersOrAccents  3.894 s  OK
+dictationAndReaderAreReachableWithoutModel  4.249 s  OK
+transcribesLatinAmericanSpanishOnAndroidCpu  28.036 s  OK
+microphoneProducesFramesAndStops  2.103 s  OK
+applicationDeclaresMicrophoneWithoutInternet  1.577 s  OK
+useAppContext  0.027 s  OK
+
+12-15 03:35:22.704  2491  2573 I VvcAsrInstrumentedTest: Verified model copy size; opening LiteRT CPU
+12-15 03:35:24.173  2491  2573 I VvcAsrInstrumentedTest: LiteRT ready; feeding the public FLEURS clip
+12-15 03:35:25.174  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 16000
+12-15 03:35:27.150  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 32000
+12-15 03:35:28.826  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 48000
+12-15 03:35:30.666  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 64000
+12-15 03:35:32.600  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 80000
+12-15 03:35:32.602  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 96000
+12-15 03:35:34.647  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 112000
+12-15 03:35:36.631  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 128000
+12-15 03:35:38.691  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 144000
+12-15 03:35:40.709  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 160000
+12-15 03:35:40.712  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 176000
+12-15 03:35:42.722  2491  2573 I VvcAsrInstrumentedTest: PCM samples accepted: 192000
+12-15 03:35:44.665  2491  2573 I VvcAsrInstrumentedTest: PCM complete; flushing LiteRT
+12-15 03:35:46.815  2491  2573 I VvcAsrInstrumentedTest: partial=9 streamingFinal=6 flushFinal=2 samples=205440 peak=0.71243286
+
+Artefacto: https://github.com/the-VanCartier-Authority/VVC-SPEED-SPEAK/actions/runs/49454840342/artifacts/16838914182

@@ -1,0 +1,26 @@
+Fecha UTC: 2026-12-15T03:27:31Z
+Revisión de código: 0663d4affcec9b24e57af8ac8892651e7e7899f5
+JDK Temurin 21.0.13.1+2, Gradle 9.3.1, SDK/build-tools Android 36.0.0, Linux x86_64.
+./gradlew --no-daemon --continue assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lintDebug
+BUILD SUCCESSFUL in 1m 29s
+131 actionable tasks: 28 executed, 103 up-to-date
+0 errors, 42 warnings
+com.vvc.speedspeak.OfflineTtsPlayerTest 3 pruebas 0 fallos
+com.vvc.speedspeak.TranscriptTest 3 pruebas 0 fallos
+com.vvc.speedspeak.VvcSpeedSpeakRobolectricTest 1 pruebas 0 fallos
+com.vvc.speedspeak.VvcSpeedSpeakUnitTest 6 pruebas 0 fallos
+49332834e173a41530dcd71367dbbb9d86b8df48c5bbc2718d0dc783bd4eb189  app/build/outputs/apk/debug/app-debug.apk
+eb745bdfc72399109db43fc06a01529cde8745632208bee248fddd8f81b8a2d8  app/build/outputs/apk/release/app-release-unsigned.apk
+d51dbdbc34584ec09ceb4e3b0e04d6f04c6a6ed02ff0ef8a8df23878e52b2f92  app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+package: com.vvc.speedspeak
+uses-permission: name='android.permission.RECORD_AUDIO'
+permission: com.vvc.speedspeak.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.vvc.speedspeak.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'

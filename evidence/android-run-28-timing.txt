@@ -1,0 +1,19 @@
+GitHub Actions 49454698179. Revisión 0cd73553dcb3b63b57ffedba974f90aa33432cfa.
+Emulador KVM Android 16 x86_64 con modo avión.
+12-15 03:30:12.928  2488  2551 I VvcAsrInstrumentedTest: Verified model copy size; opening LiteRT CPU
+12-15 03:30:14.196  2488  2551 I VvcAsrInstrumentedTest: LiteRT ready; feeding the public FLEURS clip
+12-15 03:30:15.196  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 16000
+12-15 03:30:16.924  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 32000
+12-15 03:30:18.468  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 48000
+12-15 03:30:20.190  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 64000
+12-15 03:30:22.018  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 80000
+12-15 03:30:22.020  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 96000
+12-15 03:30:23.749  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 112000
+12-15 03:30:25.563  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 128000
+12-15 03:30:27.331  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 144000
+12-15 03:30:29.150  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 160000
+12-15 03:30:29.154  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 176000
+12-15 03:30:31.032  2488  2551 I VvcAsrInstrumentedTest: PCM samples accepted: 192000
+12-15 03:30:32.778  2488  2551 I VvcAsrInstrumentedTest: PCM complete; flushing LiteRT
+12-15 03:30:34.548  2488  2551 I VvcAsrInstrumentedTest: partial=9 streamingFinal=6 flushFinal=2 samples=205440 peak=0.71243286
+Apertura + prewarm: 1.268 s. Alimentación pautada: 18.582 s para 12.840 s de PCM. Vaciado: 1.770 s.

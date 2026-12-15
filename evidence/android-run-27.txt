@@ -1,0 +1,11 @@
+GitHub Actions 49453380515, revisión 51a0879b5ec0657c8841639e60a67d0a419ef906.
+Emulador KVM Android 16 (API 36), x86_64, airplane_mode_on=1.
+Instrumentación 5 pruebas, 0 fallos, 0 errores, 0 omitidas.
+dictationAndReaderAreReachableWithoutModel  4.58 s  OK
+transcribesLatinAmericanSpanishOnAndroidCpu  24.93 s  OK
+microphoneProducesFramesAndStops  1.923 s  OK
+applicationDeclaresMicrophoneWithoutInternet  0.961 s  OK
+useAppContext  0.028 s  OK
+Log de VvcAsrInstrumentedTest: partial=9 streamingFinal=6 flushFinal=2 samples=205440 peak=0.71243286.
+El tiempo total del test ASR incluye copia del modelo, prewarm, alimentación en tiempo real y vaciado.
+Artefacto: https://github.com/the-VanCartier-Authority/VVC-SPEED-SPEAK/actions/runs/49453380515/artifacts/16840495158

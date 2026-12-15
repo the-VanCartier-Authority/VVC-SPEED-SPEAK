@@ -17,3 +17,13 @@ Base de trabajo `77bd0b9b43b97712a25ff2085b4c181f3d6c4e52`. Los criterios accesi
 Evaluar al menos 120 muestras de seis o más hablantes de México. Incluir nombres, direcciones, cantidades y palabras poco frecuentes, dictado rápido y lento, pausas, ruido y distintas distancias. Exigir WER ≤15 % y CER ≤8 % en el conjunto limpio, WER ≤25 % en ruido moderado, p95 ≤2.5 s para el primer parcial y ≤2.0 s para finalizar tras detener, ≥99 % de sesiones completadas y cero pérdidas o duplicaciones sistemáticas de marcadores. Cuantificar errores de captura sobre sesiones iniciadas y pérdidas sobre muestras esperadas usando una entrada de referencia. Registrar aparte el impacto de puntuación y formato en campos sensibles. Los umbrales son criterios propuestos de aceptación, no resultados medidos.
 
 Para cada fila del corpus conservar referencia, hipótesis, condición, dispositivo, versión, backend y tiempos sin guardar audio personal en el repositorio. Calcular distancia de edición agregada sobre palabras y caracteres, y reportar normalización, número de observaciones y percentiles. Validar interrupciones, permisos, sesión larga y destino externo en Android. La fecha, firma, modelo, entorno y SHA deben acompañar cada APK.
+
+## Estado al cierre del piloto
+
+| Fase | Estado y evidencia |
+|---|---|
+| 0 | Línea base fijada y preservada. Informe y plan versionados antes de los cambios de código. |
+| 1 | Lector recuperado a nivel de compilación, tests, privacidad de selección TTS y navegación en Android. Reproducción audible y exportación con proveedor físico precisan verificación en dispositivo. |
+| 2 | CPU y clips de audio aprobados en instrumentación Android junto al permiso y la entrega de bloques PCM por micrófono, en pruebas separadas. GPU del host no disponible y NPU pendiente de SoC físico. |
+| 3 | Mediciones en corpus latinos y mexicano de un hablante, edición, copia verificada y selector de compartir implementados. La precisión mexicana de aceptación y el destino externo real quedan pendientes. |
+| 4–6 | La validación de manos libres, estabilidad en sesiones prolongadas y candidatura Release quedan condicionadas a resolver las pruebas físicas y lingüísticas pendientes. |
