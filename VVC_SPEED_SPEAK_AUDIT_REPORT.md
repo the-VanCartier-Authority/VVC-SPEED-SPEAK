@@ -19,7 +19,7 @@ La base es un lector Android de texto a voz. Instancia `android.speech.tts.TextT
 | Pantallas | Lector, visor, adjuntos, edición, ajustes de voz, animación decorativa y controles. Parte de los controles usa tamaños visuales de 32 dp. Falta validación con TalkBack y tamaño de fuente ampliado. |
 | Exportación | Petición asíncrona del TTS a un archivo de caché. Sin selector de ubicación ni mecanismo de entrega a otra app. |
 | Captura, procesamiento y salida ASR | Sin permiso, AudioRecord, control de foco, captura, cancelación, segmentación, modelo, parciales, finales, sesiones o inserción. Impide evaluar muestreo, pérdidas, silencios, pausas, llamadas y recuperación como funciones existentes. |
-| Datos y privacidad | Manifest sin red ni micrófono. Reglas de backup de plantilla con copia habilitada. El SAF puede enumerar proveedores externos. El TTS se ejecuta a través de un proveedor Android que puede tener permisos propios. |
+| Datos y privacidad | Manifest fuente sin red ni micrófono. El APK de la base declara el permiso interno de receptor dinámico añadido por AndroidX. Reglas de backup de plantilla con copia habilitada. El SAF puede enumerar proveedores externos. El TTS se ejecuta a través de un proveedor Android que puede tener permisos propios. |
 | Pruebas existentes | Cuatro unitarias puras, una Robolectric para el nombre y una instrumental para el paquete. Sin fixtures de importación, carreras, síntesis, audio o UI. |
 | Histórico y activos | `legacy/kivy-python` en `f397385` conserva Buildozer, Kivy y Kokoro vía ONNX para síntesis. Excluido del producto activo. El README ya lo declara histórico. El job obsoleto sigue en el workflow. Branding y recursos Android están versionados. |
 
@@ -44,7 +44,7 @@ Dependencias directas: AndroidX core 1.18.0, Activity Compose 1.10.1, Compose BO
 
 | Candidato | Evidencia y decisión provisional |
 |---|---|
-| Parakeet-TDT-0.6B-v3 INT8 stateful | FastConformer + TDT, licencia CC BY 4.0, español por autodetección. Paquete oficial de 614 588 752 bytes, modelo base de NVIDIA. Admite resultados intermedios y finales. Piloto CPU con MediaPipe AudioTranscriber 1.2.0 y el paquete oficial fijado. GPU requiere comparación. |
+| Parakeet-TDT-0.6B-v3 INT8 stateful | FastConformer + TDT, licencia CC BY 4.0, español por autodetección. Paquete oficial de 614 588 752 bytes, modelo base de NVIDIA. Admite resultados intermedios y finales. Piloto CPU con MediaPipe AudioTranscriber 1.2.0 y el paquete oficial fijado. GPU falló en el host por falta de adaptador Vulkan/WebGPU. La comparación física queda pendiente. |
 | Parakeet TFLite directo | Mismo modelo, 614 261 072 bytes. El host añade frontend acústico, tokenizer y gestión de streaming. Existe muestra Android de Google. Alternativa para comparar integración y despliegues de GPU/NPU. |
 | Parakeet NPU AOT | Modelos específicos por SoC y variantes de archivo diferentes. La tarjeta publica tamaños de 1.23–1.30 GB para TFLite FP32 compilado. Evaluación condicionada a identificar dispositivo, ABI y acelerador. |
 | Whisper Tiny multilingüe convertido | Candidato alternativo si el presupuesto de RAM o latencia impide Parakeet. Hace falta validar exportación específica, licencia de artefacto y conversor, operaciones, frontend y exactitud. La variante `tiny.en` se descarta por idioma. |
