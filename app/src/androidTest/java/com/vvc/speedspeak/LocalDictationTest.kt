@@ -76,7 +76,7 @@ class LocalDictationTest {
         assertTrue(samples >= FRAME_SAMPLES * 3)
     }
 
-    @Test
+    @Test(timeout = 150_000)
     fun transcribesLatinAmericanSpanishOnAndroidCpu() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         assumeTrue(InstrumentationRegistry.getArguments().getString("verifyAsr") == "true")
@@ -87,6 +87,7 @@ class LocalDictationTest {
                 instrumentation.uiAutomation.executeShellCommand("cat /data/local/tmp/vvc-parakeet.litertlm")
             ).use { input -> model.outputStream().use { input.copyTo(it) } }
             assertEquals(ParakeetModel.SIZE, model.length())
+            Log.i("VvcAsrInstrumentedTest", "Verified model copy size; opening LiteRT CPU")
             val transcript = Transcript("")
             var partialCount = 0
             var streamingFinalCount = 0
@@ -96,6 +97,7 @@ class LocalDictationTest {
             val digest = MessageDigest.getInstance("SHA-256")
             LocalTranscriber(context, model).use { engine ->
                 engine.prewarm()
+                Log.i("VvcAsrInstrumentedTest", "LiteRT ready; feeding the public FLEURS clip")
                 instrumentation.context.assets.open("fleurs-es419-2001.pcm").use { audio ->
                     val buffer = ByteArray(FRAME_SAMPLES * 2)
                     val start = SystemClock.elapsedRealtime()
@@ -111,11 +113,15 @@ class LocalDictationTest {
                         val due = start + deliveredSamples * 1000L / 16000
                         SystemClock.sleep(maxOf(0L, due - SystemClock.elapsedRealtime()))
                         val segments = engine.push(frame)
+                        if (deliveredSamples / 16000 != (deliveredSamples - frame.size) / 16000) {
+                            Log.i("VvcAsrInstrumentedTest", "PCM samples accepted: $deliveredSamples")
+                        }
                         partialCount += segments.count { !it.final && it.text.isNotBlank() }
                         streamingFinalCount += segments.count { it.final && it.text.isNotBlank() }
                         transcript.update(segments)
                     }
                 }
+                Log.i("VvcAsrInstrumentedTest", "PCM complete; flushing LiteRT")
                 val tail = engine.finish()
                 flushFinalCount += tail.count { it.final && it.text.isNotBlank() }
                 transcript.update(tail, finished = true)
