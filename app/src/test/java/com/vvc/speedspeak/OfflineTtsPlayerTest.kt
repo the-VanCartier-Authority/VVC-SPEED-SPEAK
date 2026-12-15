@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -60,6 +61,21 @@ class OfflineTtsPlayerTest {
         assertEquals(0, player.currentSentenceIndex.value)
         assertEquals(PlaybackStatus.IDLE, player.playbackStatus.value)
         assertEquals(listOf("Texto anterior."), engine.spokenTextList)
+        player.shutdown()
+    }
+
+    @Test
+    fun exportWaitsForSynthesisCallback() {
+        ShadowTextToSpeech.addVoice(Voice("local", mexico, 400, 200, false, emptySet()))
+        val (player, engine) = playerAndEngine()
+        var exported: java.io.File? = null
+        player.exportToFile("Prueba de exportación.") { exported = it }
+
+        assertNull(exported)
+        engine.utteranceProgressListener.onDone("vvc_export_1")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNotNull(exported)
+        exported?.delete()
         player.shutdown()
     }
 

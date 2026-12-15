@@ -94,9 +94,9 @@ object DocumentExtractor {
         var extracted = sb.toString().trim()
 
         // If stream parsing was sparse, also scan uncompressed text blocks in the entire PDF
-        if (extracted.length < 50) {
+        if (extracted.isBlank()) {
             val fullPdfString = String(bytes, Charsets.ISO_8859_1)
-            val fallbackText = parsePdfTextStream(fullPdfString)
+            val fallbackText = parsePdfTextStream(fullPdfString).trim()
             if (fallbackText.length > extracted.length) {
                 extracted = fallbackText
             }
@@ -145,8 +145,10 @@ object DocumentExtractor {
                 if (dataEnd > dataStart) {
                     list.add(StreamMarker(dataStart, dataEnd, isFlate))
                     i = j + endStreamBytes.size
+                } else if (dataEnd == -1) {
+                    break
                 } else {
-                    i += 6
+                    i = j + endStreamBytes.size
                 }
             } else {
                 i++
