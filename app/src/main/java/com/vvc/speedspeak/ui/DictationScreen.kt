@@ -1,11 +1,16 @@
 package com.vvc.speedspeak.ui
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.PersistableBundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +25,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -36,6 +44,7 @@ import com.vvc.speedspeak.viewmodel.DictationViewModel
 fun DictationScreen(viewModel: DictationViewModel) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var copied by remember(state.text) { mutableStateOf(false) }
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(viewModel::importModel)
     }
@@ -86,6 +95,38 @@ fun DictationScreen(viewModel: DictationViewModel) {
             maxLines = 10,
             modifier = Modifier.fillMaxWidth()
         )
+        if (state.text.isNotBlank()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                        val clip = ClipData.newPlainText("Dictado VVC", state.text)
+                        clip.description.extras = PersistableBundle().apply {
+                            putBoolean("android.content.extra.IS_SENSITIVE", true)
+                        }
+                        clipboard.setPrimaryClip(clip)
+                        copied = true
+                    },
+                    enabled = idle,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(if (copied) "Texto copiado" else "Copiar texto")
+                }
+                OutlinedButton(
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, state.text)
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Compartir transcripción"))
+                    },
+                    enabled = idle,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text("Compartir")
+                }
+            }
+        }
         if (state.partial.isNotBlank()) {
             Text("Parcial", style = MaterialTheme.typography.labelLarge)
             Text(state.partial, style = MaterialTheme.typography.bodyLarge)

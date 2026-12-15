@@ -1,14 +1,18 @@
 package com.vvc.speedspeak
 
 import android.Manifest
+import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vvc.speedspeak.asr.FRAME_SAMPLES
@@ -41,6 +45,20 @@ class LocalDictationTest {
         rule.onNodeWithText("Lector").performClick()
         rule.onNodeWithText("Dictado").performClick()
         rule.onNodeWithText("Iniciar dictado").assertExists()
+    }
+
+    @Test
+    fun copiesTheEditedTextWithoutChangingNumbersOrAccents() {
+        val sample = "María pagó 250 pesos."
+        rule.onNode(hasSetTextAction()).performTextInput(sample)
+        rule.onNodeWithText("Copiar texto").performScrollTo().performClick()
+        rule.onNodeWithText("Texto copiado").assertIsDisplayed()
+        rule.runOnIdle {
+            val clipboard = rule.activity.getSystemService(ClipboardManager::class.java)
+            val clip = clipboard.primaryClip
+            assertEquals(sample, clip?.getItemAt(0)?.text?.toString())
+            assertTrue(clip?.description?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true)
+        }
     }
 
     @Test

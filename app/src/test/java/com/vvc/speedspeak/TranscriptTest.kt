@@ -17,6 +17,17 @@ class TranscriptTest {
     }
 
     @Test
+    fun finalClearsEarlierHypothesisAndPreservesExistingParagraph() {
+        val transcript = Transcript("Primera nota.\n\n")
+        transcript.update(listOf(
+            SpeechSegment("El martes", false, 0, 450),
+            SpeechSegment("El miércoles.", true, 0, 900)
+        ))
+        assertEquals("Primera nota.\n\nEl miércoles.", transcript.text)
+        assertEquals("", transcript.partial)
+    }
+
+    @Test
     fun suppressesRepeatedEventButKeepsIntendedRepetition() {
         val transcript = Transcript("")
         val first = SpeechSegment("No,", true, 100, 400)

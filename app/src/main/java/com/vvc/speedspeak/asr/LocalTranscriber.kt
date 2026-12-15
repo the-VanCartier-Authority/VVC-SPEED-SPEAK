@@ -59,26 +59,25 @@ internal class Transcript(initialText: String) {
 
     fun update(segments: List<SpeechSegment>, finished: Boolean = false) {
         val additions = mutableListOf<String>()
-        val interim = mutableListOf<String>()
-        var receivedFinal = false
+        var nextPartial = partial
         for (segment in segments) {
             val spoken = segment.text.trim()
             if (spoken.isEmpty()) continue
             if (segment.final) {
-                receivedFinal = true
-                if (segment.endMs > segment.startMs && segment in recent) continue
+                val finalSegment = segment.copy(text = spoken)
+                if (segment.endMs > segment.startMs && finalSegment in recent) continue
+                nextPartial = ""
                 additions.add(spoken)
                 if (recent.size == 24) recent.removeFirst()
-                recent.addLast(segment)
+                recent.addLast(finalSegment)
             } else {
-                interim.add(spoken)
+                nextPartial = spoken
             }
         }
         if (additions.isNotEmpty()) {
-            text = (listOf(text.trimEnd()) + additions).filter(String::isNotEmpty).joinToString(" ")
+            val separator = if (text.lastOrNull()?.isWhitespace() == false) " " else ""
+            text += separator + additions.joinToString(" ")
         }
-        if (finished || receivedFinal || interim.isNotEmpty()) {
-            partial = if (finished) "" else interim.joinToString(" ")
-        }
+        partial = if (finished) "" else nextPartial
     }
 }

@@ -104,8 +104,12 @@ internal class MicrophoneSession {
                 buffered = 0
             }
         }
-        // Preserve the fraction of the final frame already buffered by this session.
-        if (buffered > 0 && isActive) enqueue(frames, buffer, buffered)
+        if (isActive && stopRequested) {
+            // Collect the available tail without waiting for more speech after Stop.
+            val available = recorder.read(buffer, buffered, buffer.size - buffered, AudioRecord.READ_NON_BLOCKING)
+            if (available > 0) buffered += available
+            if (buffered > 0) enqueue(frames, buffer, buffered)
+        }
     }
 
     private fun enqueue(frames: Channel<FloatArray>, buffer: ShortArray, count: Int) {
