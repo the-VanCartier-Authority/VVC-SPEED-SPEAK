@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vvc.speedspeak.BuildConfig
 import com.vvc.speedspeak.asr.LocalTranscriber
 import com.vvc.speedspeak.asr.MicrophoneSession
 import com.vvc.speedspeak.asr.ParakeetModel
@@ -40,19 +41,41 @@ class DictationViewModel(private val application: Application) : AndroidViewMode
     private val _state = MutableStateFlow(DictationState(modelInstalled = model.installed))
     val state = _state.asStateFlow()
 
+    init {
+        if (BuildConfig.BUNDLED_MODEL && !model.installed) prepareBundledModel()
+    }
+
+    fun prepareBundledModel() {
+        if (BuildConfig.BUNDLED_MODEL && !model.installed) installModel(uri = null)
+    }
+
     fun importModel(uri: Uri) {
+        installModel(uri)
+    }
+
+    private fun installModel(uri: Uri?) {
         if (_state.value.status != DictationStatus.READY) return
         _state.update { it.copy(status = DictationStatus.IMPORTING, message = null) }
         viewModelScope.launch {
             val message = try {
-                withContext(Dispatchers.IO) { model.install(uri) }
+                withContext(Dispatchers.IO) {
+                    if (uri == null) model.installBundled() else model.install(uri)
+                }
                 "Modelo listo para dictar."
             } catch (e: CancellationException) {
                 throw e
             } catch (_: ParakeetModel.InvalidModel) {
-                "El archivo no coincide con el modelo Parakeet INT8 requerido."
+                if (uri == null) {
+                    "El modelo incluido en esta compilación está dañado."
+                } else {
+                    "El archivo no coincide con el modelo Parakeet INT8 requerido."
+                }
             } catch (_: Exception) {
-                "No se pudo instalar el modelo. Revisa el archivo y el espacio disponible."
+                if (uri == null) {
+                    "No se pudo preparar el dictado. Se requieren 615 MB libres para preparar el modelo."
+                } else {
+                    "No se pudo instalar el modelo. Revisa el archivo y el espacio disponible."
+                }
             }
             _state.update { it.copy(status = DictationStatus.READY, modelInstalled = model.installed, message = message) }
         }

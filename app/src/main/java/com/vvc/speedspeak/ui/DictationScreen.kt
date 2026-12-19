@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vvc.speedspeak.BuildConfig
 import com.vvc.speedspeak.asr.ParakeetModel
 import com.vvc.speedspeak.viewmodel.DictationStatus
 import com.vvc.speedspeak.viewmodel.DictationViewModel
@@ -52,8 +53,16 @@ fun DictationScreen(viewModel: DictationViewModel) {
         if (granted) viewModel.start() else viewModel.permissionDenied()
     }
     val status = when (state.status) {
-        DictationStatus.READY -> if (state.modelInstalled) "Listo para dictar" else "Modelo pendiente de instalar"
-        DictationStatus.IMPORTING -> "Verificando e instalando el modelo…"
+        DictationStatus.READY -> when {
+            state.modelInstalled -> "Listo para dictar"
+            BuildConfig.BUNDLED_MODEL -> "No se pudo preparar el dictado local"
+            else -> "Modelo pendiente de instalar"
+        }
+        DictationStatus.IMPORTING -> if (BuildConfig.BUNDLED_MODEL) {
+            "Preparando el dictado local por primera vez…"
+        } else {
+            "Verificando e instalando el modelo…"
+        }
         DictationStatus.PREPARING -> "Preparando el reconocimiento local…"
         DictationStatus.LISTENING -> "Micrófono activo. Puedes hablar."
         DictationStatus.FINISHING -> "Finalizando la transcripción…"
@@ -76,14 +85,22 @@ fun DictationScreen(viewModel: DictationViewModel) {
         state.message?.let {
             Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        if (!state.modelInstalled) {
-            Text("Selecciona el archivo ${ParakeetModel.FILE_NAME} (615 MB).")
-            OutlinedButton(
-                onClick = { modelPicker.launch(arrayOf("*/*")) },
-                enabled = idle,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            ) {
-                Text("Instalar modelo local")
+        if (!state.modelInstalled && idle) {
+            if (BuildConfig.BUNDLED_MODEL) {
+                OutlinedButton(
+                    onClick = viewModel::prepareBundledModel,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text("Reintentar preparación")
+                }
+            } else {
+                Text("Selecciona el archivo ${ParakeetModel.FILE_NAME} (615 MB).")
+                OutlinedButton(
+                    onClick = { modelPicker.launch(arrayOf("*/*")) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text("Instalar modelo local")
+                }
             }
         }
         OutlinedTextField(

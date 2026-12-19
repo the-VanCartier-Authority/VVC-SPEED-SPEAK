@@ -8,6 +8,8 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,6 +24,7 @@ import com.vvc.speedspeak.asr.ParakeetModel
 import com.vvc.speedspeak.asr.Transcript
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -39,12 +42,40 @@ class LocalDictationTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
+    @Before
+    fun waitForBundledModel() {
+        if (BuildConfig.BUNDLED_MODEL) {
+            rule.waitUntil(90_000) {
+                rule.onAllNodes(hasText("Iniciar dictado") and isEnabled())
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+    }
+
     @Test
     fun dictationAndReaderAreReachableWithoutModel() {
+        assumeTrue(!BuildConfig.BUNDLED_MODEL)
         rule.onNodeWithText("Instalar modelo local").assertIsDisplayed()
         rule.onNodeWithText("Lector").performClick()
         rule.onNodeWithText("Dictado").performClick()
         rule.onNodeWithText("Iniciar dictado").assertExists()
+    }
+
+    @Test
+    fun bundledPilotStartsAndStopsDictationFromTheScreen() {
+        assumeTrue(BuildConfig.BUNDLED_MODEL)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.RECORD_AUDIO)
+        rule.onNodeWithText("Instalar modelo local").assertDoesNotExist()
+        rule.onNodeWithText("Iniciar dictado").performScrollTo().performClick()
+        rule.waitUntil(90_000) {
+            rule.onAllNodes(hasText("Micrófono activo. Puedes hablar.")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Detener dictado").performClick()
+        rule.waitUntil(30_000) {
+            rule.onAllNodes(hasText("Iniciar dictado") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
@@ -99,11 +130,17 @@ class LocalDictationTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         assumeTrue(InstrumentationRegistry.getArguments().getString("verifyAsr") == "true")
         val context = instrumentation.targetContext
-        val model = File(context.cacheDir, ParakeetModel.FILE_NAME)
+        val model = if (BuildConfig.BUNDLED_MODEL) {
+            ParakeetModel(context).file
+        } else {
+            File(context.cacheDir, ParakeetModel.FILE_NAME)
+        }
         try {
-            ParcelFileDescriptor.AutoCloseInputStream(
-                instrumentation.uiAutomation.executeShellCommand("cat /data/local/tmp/vvc-parakeet.litertlm")
-            ).use { input -> model.outputStream().use { input.copyTo(it) } }
+            if (!BuildConfig.BUNDLED_MODEL) {
+                ParcelFileDescriptor.AutoCloseInputStream(
+                    instrumentation.uiAutomation.executeShellCommand("cat /data/local/tmp/vvc-parakeet.litertlm")
+                ).use { input -> model.outputStream().use { input.copyTo(it) } }
+            }
             assertEquals(ParakeetModel.SIZE, model.length())
             Log.i("VvcAsrInstrumentedTest", "Verified model copy size; opening LiteRT CPU")
             val transcript = Transcript("")
@@ -158,7 +195,7 @@ class LocalDictationTest {
                 partialCount > 0 && hasKeywords
             )
         } finally {
-            model.delete()
+            if (!BuildConfig.BUNDLED_MODEL) model.delete()
         }
     }
 }

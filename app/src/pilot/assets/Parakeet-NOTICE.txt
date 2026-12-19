@@ -1,0 +1,9 @@
+Parakeet-TDT-0.6B-v3 © NVIDIA Corporation
+https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+
+The included INT8 model is the LiteRT Community quantization and conversion
+for MediaPipe and LiteRT-LM. VVC SPEED SPEAK bundles that file unchanged.
+https://huggingface.co/litert-community/parakeet-tdt-0.6b-v3/tree/d4eae169c98e8e74706426bf2f81c5402fdf2ae6
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode

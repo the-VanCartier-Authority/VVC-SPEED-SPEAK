@@ -3,6 +3,14 @@ plugins {
   alias(libs.plugins.kotlin.compose)
 }
 
+val offlineModelDirectory = providers.gradleProperty("offlineModelDirectory").orNull?.let {
+  rootProject.file(it).also { directory ->
+    require(directory.resolve("parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm").length() == 614_588_752L) {
+      "offlineModelDirectory must contain the complete Parakeet INT8 model."
+    }
+  }
+}
+
 android {
   namespace = "com.vvc.speedspeak"
   compileSdk = 36
@@ -14,6 +22,8 @@ android {
     // CI inyecta VERSION_CODE (github.run_number) para un versionCode automático.
     versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
     versionName = "1.0"
+    manifestPlaceholders["appLabel"] = "@string/app_name"
+    buildConfigField("boolean", "BUNDLED_MODEL", "false")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -43,7 +53,18 @@ android {
     }
     debug {
       // Firma debug estándar (~/.android/debug.keystore): build local sin pasos extra.
+      if (offlineModelDirectory != null) {
+        applicationIdSuffix = ".piloto"
+        manifestPlaceholders["appLabel"] = "@string/app_name_offline_pilot"
+        buildConfigField("boolean", "BUNDLED_MODEL", "true")
+      }
     }
+  }
+  if (offlineModelDirectory != null) {
+    sourceSets.getByName("debug").assets.directories.addAll(
+      listOf(offlineModelDirectory.absolutePath, file("src/pilot/assets").absolutePath)
+    )
+    androidResources.noCompress += "litertlm"
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11

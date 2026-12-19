@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">VVC SPEED SPEAK</string>
+    <string name="app_name_offline_pilot">VVC SPEED SPEAK Dictado</string>
 </resources>
