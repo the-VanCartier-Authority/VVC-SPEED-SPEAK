@@ -51,21 +51,7 @@ jobs:
             echo "Decoding upload keystore from secret..."
             echo "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
           else
-            echo "No custom keystore found in secrets. Generating standard upload key..."
-            keytool -genkeypair -v -keystore my-upload-key.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 -storepass "${{ secrets.STORE_PASSWORD || 'android' }}" -keypass "${{ secrets.KEY_PASSWORD || 'android' }}" -dname "CN=VVC SPEED SPEAK, OU=Mobile, O=VVC, L=City, S=State, C=US"
-          fi
-
-          if [ ! -f debug.keystore ]; then
-            echo "Generating debug keystore..."
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -alias androiddebugkey \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -storepass android \
-              -keypass android \
-              -dname "CN=Android Debug, O=Android, C=US"
+            echo "::warning::Sin KEYSTORE_BASE64: no se genera clave efimera ni APK release firmada; solo se compila debug."
           fi
 
       - name: Setup Gradle
@@ -73,14 +59,20 @@ jobs:
 
       - name: Build APK with Gradle
         env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || 'android' }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'android' }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
           KEYSTORE_PATH: my-upload-key.jks
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleRelease assembleDebug --stacktrace
+          if [ -f my-upload-key.jks ]; then
+            ./gradlew --no-daemon assembleRelease assembleDebug --stacktrace
+          else
+            ./gradlew --no-daemon assembleDebug --stacktrace
+          fi
 
       - name: Upload Release APK
+        if: hashFiles('app/build/outputs/apk/release/*.apk') != ''
         uses: actions/upload-artifact@v4
         with:
           name: VVC-SPEED-SPEAK-Release-APK
