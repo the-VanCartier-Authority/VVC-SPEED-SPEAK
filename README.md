@@ -23,7 +23,7 @@
 | Componente | Versión |
 | --- | --- |
 | Lenguaje | Kotlin 2.2 (Jetpack Compose, Material 3) |
-| JDK | **21** (Temurin en CI) |
+| JDK | **17** (Temurin en CI) |
 | Gradle | 9.3.1 (wrapper) con AGP 9.1.1 |
 | Android SDK | **compileSdk 36** · targetSdk 36 · minSdk 24 |
 | Síntesis de voz | `android.speech.tts.TextToSpeech` (voz del sistema) |
@@ -67,22 +67,17 @@ $ANDROID_HOME/build-tools/36.0.0/aapt dump badging app/build/outputs/apk/release
 
 El workflow `.github/workflows/main.yml` ejecuta en cada push/PR a `main`:
 
-1. **JDK 21 (Temurin)** + Android SDK (platform 36, build-tools 36.0.0).
-2. **Unit tests**: `./gradlew testDebugUnitTest` (JUnit + Robolectric).
-3. **Lint**: `./gradlew lintDebug`.
-4. **Build**: `./gradlew assembleDebug assembleRelease` con `versionCode` automático (`github.run_number`).
-5. **Verificación de badging**: paso `aapt dump badging` que **falla el pipeline** si el APK declara `INTERNET` o `ACCESS_NETWORK_STATE`.
+1. **JDK 17 (Temurin)** + Android SDK (platform 36, build-tools 36.0.0).
+2. **Build debug** siempre: `./gradlew assembleDebug` con `versionCode` automático (`github.run_number`).
+3. **Build release solo con firma real**: si existe el secret `KEYSTORE_BASE64`, también `./gradlew assembleRelease`. Sin ese secret **no se genera ninguna clave efímera** y no se produce APK release.
+4. Los artefactos APK se publican en la pestaña **Actions** (retención 14 días).
+
+Pendiente declarado, aún no en CI: unit tests, lint y verificación de badging anti-`INTERNET`.
 
 **Firma estable por secrets:** define en los secrets del repositorio:
 
 - `KEYSTORE_BASE64` — keystore (JKS) codificado en base64, alias `upload`.
-- `STORE_PASSWORD` y `KEY_PASSWORD` — contraseñas del keystore y de la clave.
-
-Sin `KEYSTORE_BASE64`, la CI genera un keystore efímero solo para esa ejecución (APK instalable pero no actualizable sobre builds previos).
-
-**versionCode automático:** cada ejecución inyecta `VERSION_CODE=${{ github.run_number }}`, así el `versionCode` incrementa en cada build sin tocar el código.
-
-Los artefactos (APK debug/release firmadas y reportes de tests/lint) se publican en la pestaña **Actions**.
+- `STORE_PASSWORD` y `KEY_PASSWORD` — contraseñas del keystore y de la clave, solo desde secrets, sin valores de reserva en el workflow.
 
 ---
 
