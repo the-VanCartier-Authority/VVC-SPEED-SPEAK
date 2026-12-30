@@ -70,9 +70,16 @@ El workflow `.github/workflows/main.yml` ejecuta en cada push/PR a `main`:
 1. **JDK 17 (Temurin)** + Android SDK (platform 36, build-tools 36.0.0).
 2. **Build debug** siempre: `./gradlew assembleDebug` con `versionCode` automático (`github.run_number`).
 3. **Build release solo con firma real**: si existe el secret `KEYSTORE_BASE64`, también `./gradlew assembleRelease`. Sin ese secret **no se genera ninguna clave efímera** y no se produce APK release.
-4. Los artefactos APK se publican en la pestaña **Actions** (retención 14 días).
+4. **Fase 0 (remediación):** tests unitarios (`testDebugUnitTest`), lint
+   (`lintDebug`) y verificación de badging que **falla si el APK declara
+   cualquier `uses-permission`**; reportes de test/lint como artefacto.
+   Actions fijadas por SHA.
+5. Los artefactos APK se publican en la pestaña **Actions** (retención 14 días).
 
-Pendiente declarado, aún no en CI: unit tests, lint y verificación de badging anti-`INTERNET`.
+La exportación WAV (Fase 1) sintetiza por segmentos respetando el límite del
+motor, espera a que cada segmento termine y guarda el archivo donde el
+usuario elija vía SAF, con progreso y cancelación. Diseño de integración del
+motor Kokoro 82M: ver [`docs/kokoro-design.md`](docs/kokoro-design.md).
 
 **Firma estable por secrets:** define en los secrets del repositorio:
 

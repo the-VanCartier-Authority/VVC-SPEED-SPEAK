@@ -1,6 +1,7 @@
 package com.vvc.speedspeak.tts
 
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -13,6 +14,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import java.io.File
 import java.util.Locale
 
@@ -53,6 +57,15 @@ class OfflineTtsPlayer(
     private val _speechPitch = MutableStateFlow(1.0f)
     val speechPitch: StateFlow<Float> = _speechPitch.asStateFlow()
 
+    /** Progreso de exportación WAV: null si no hay exportación en curso. */
+    private val _exportProgress = MutableStateFlow<Float?>(null)
+    val exportProgress: StateFlow<Float?> = _exportProgress.asStateFlow()
+
+    // Callbacks de utterances de exportación, por utteranceId. El listener de
+    // reproducción los ignora: éxito solo cuando TODOS los segmentos terminan.
+    private val exportCallbacks = mutableMapOf<String, (Boolean) -> Unit>()
+    @Volatile private var exportCancelled = false
+
     private var sentences: List<String> = emptyList()
     private var isPaused = false
 
@@ -74,12 +87,16 @@ class OfflineTtsPlayer(
     private fun setupProgressListener() {
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
+                if (utteranceId != null && exportCallbacks.containsKey(utteranceId)) return
                 scope.launch(Dispatchers.Main) {
                     _playbackStatus.value = PlaybackStatus.PLAYING
                 }
             }
 
             override fun onDone(utteranceId: String?) {
+                if (utteranceId != null) {
+                    exportCallbacks.remove(utteranceId)?.let { it(true); return }
+                }
                 scope.launch(Dispatchers.Main) {
                     if (isPaused) return@launch
                     val nextIndex = _currentSentenceIndex.value + 1
@@ -95,12 +112,18 @@ class OfflineTtsPlayer(
 
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
+                if (utteranceId != null) {
+                    exportCallbacks.remove(utteranceId)?.let { it(false); return }
+                }
                 scope.launch(Dispatchers.Main) {
                     handleSpeechError()
                 }
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
+                if (utteranceId != null) {
+                    exportCallbacks.remove(utteranceId)?.let { it(false); return }
+                }
                 scope.launch(Dispatchers.Main) {
                     handleSpeechError()
                 }
@@ -360,28 +383,109 @@ class OfflineTtsPlayer(
     }
 
     /**
-     * Synthesizes all extracted text to a local audio WAV file offline.
+     * Exportación WAV honesta (Fase 1, H1): sintetiza por trozos que
+     * respetan el límite del motor, espera a que cada utterance termine de
+     * verdad (listener), concatena los segmentos y escribe el resultado en
+     * el destino elegido por el usuario vía SAF. Éxito solo si todos los
+     * segmentos completaron y el archivo final se escribió; cualquier fallo
+     * o cancelación produce error, nunca un «éxito» anticipado.
      */
-    fun exportToFile(text: String, onComplete: (File?) -> Unit) {
-        if (!isInitialized || text.isBlank()) {
-            onComplete(null)
+    fun exportToUri(
+        text: String,
+        destination: Uri,
+        onComplete: (Result<Long>) -> Unit
+    ) {
+        if (!isInitialized) {
+            onComplete(Result.failure(IllegalStateException("El motor TTS aún no está listo")))
             return
         }
+        if (text.isBlank()) {
+            onComplete(Result.failure(IllegalArgumentException("No hay texto para exportar")))
+            return
+        }
+        if (_exportProgress.value != null) {
+            onComplete(Result.failure(IllegalStateException("Ya hay una exportación en curso")))
+            return
+        }
+        exportCancelled = false
+        _exportProgress.value = 0f
+        stop()
         scope.launch(Dispatchers.IO) {
-            try {
-                val outputDir = File(context.cacheDir, "vvc_audio_exports")
-                if (!outputDir.exists()) outputDir.mkdirs()
-                val outputFile = File(outputDir, "vvc_speed_speak_${System.currentTimeMillis()}.wav")
+            val result = runCatching { exportInternal(text, destination) }
+            _exportProgress.value = null
+            scope.launch(Dispatchers.Main) { onComplete(result) }
+        }
+    }
 
-                val params = Bundle()
-                val utteranceId = "vvc_export_${System.currentTimeMillis()}"
+    fun cancelExport() {
+        exportCancelled = true
+        tts?.stop()
+        // Desbloquea la utterance en espera como fallo/cancelación.
+        val pending = exportCallbacks.values.toList()
+        exportCallbacks.clear()
+        pending.forEach { it(false) }
+    }
 
-                tts?.synthesizeToFile(text, params, outputFile, utteranceId)
-                onComplete(outputFile)
-            } catch (_: Exception) {
-                onComplete(null)
+    private suspend fun exportInternal(text: String, destination: Uri): Long {
+        val engine = tts ?: throw IllegalStateException("Motor TTS no disponible")
+        val maxLength = TextToSpeech.getMaxSpeechInputLength().takeIf { it > 0 } ?: 4000
+        val chunks = WavExportPlanner.planChunks(text, maxLength)
+        if (chunks.isEmpty()) throw IllegalArgumentException("No hay texto para exportar")
+
+        val segmentDir = File(context.cacheDir, "vvc_audio_exports").apply { mkdirs() }
+        val segmentFiles = mutableListOf<File>()
+        try {
+            for ((index, chunk) in chunks.withIndex()) {
+                if (exportCancelled) throw IllegalStateException("Exportación cancelada")
+                _exportProgress.value = index.toFloat() / chunks.size
+                val segment = File(segmentDir, "segment_${System.currentTimeMillis()}_$index.wav")
+                segmentFiles.add(segment)
+                val utteranceId = "vvc_export_${System.currentTimeMillis()}_$index"
+                val ok = synthesizeSegment(engine, chunk, segment, utteranceId)
+                if (exportCancelled) throw IllegalStateException("Exportación cancelada")
+                if (!ok || !segment.exists() || segment.length() == 0L) {
+                    throw IllegalStateException(
+                        "El motor TTS no pudo sintetizar el segmento ${index + 1} de ${chunks.size} " +
+                            "(¿soporta síntesis a archivo?)"
+                    )
+                }
+            }
+            _exportProgress.value = 1f
+            val wav = WavConcatenator.concatenate(segmentFiles.map { it.readBytes() })
+            val written = context.contentResolver.openOutputStream(destination, "wt")
+                ?.use { stream -> stream.write(wav); wav.size.toLong() }
+                ?: throw IllegalStateException("No se pudo abrir el destino elegido")
+            return written
+        } finally {
+            segmentFiles.forEach { runCatching { it.delete() } }
+        }
+    }
+
+    private suspend fun synthesizeSegment(
+        engine: TextToSpeech,
+        chunk: String,
+        segment: File,
+        utteranceId: String
+    ): Boolean {
+        val completed = withTimeoutOrNull(EXPORT_UTTERANCE_TIMEOUT_MS) {
+            suspendCancellableCoroutine<Boolean> { continuation ->
+                exportCallbacks[utteranceId] = { success ->
+                    if (continuation.isActive) continuation.resume(success)
+                }
+                continuation.invokeOnCancellation { exportCallbacks.remove(utteranceId) }
+                val status = engine.synthesizeToFile(chunk, Bundle(), segment, utteranceId)
+                if (status != TextToSpeech.SUCCESS) {
+                    exportCallbacks.remove(utteranceId)
+                    if (continuation.isActive) continuation.resume(false)
+                }
             }
         }
+        if (completed == null) exportCallbacks.remove(utteranceId)
+        return completed == true
+    }
+
+    private companion object {
+        const val EXPORT_UTTERANCE_TIMEOUT_MS = 180_000L
     }
 
     fun shutdown() {

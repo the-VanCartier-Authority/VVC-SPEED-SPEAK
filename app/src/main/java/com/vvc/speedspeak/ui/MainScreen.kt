@@ -20,7 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -64,6 +68,7 @@ fun MainScreen(
     val exportMessage by viewModel.exportMessage.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val fallbackNotice by viewModel.fallbackTriggered.collectAsState()
+    val exportProgress by viewModel.exportProgress.collectAsState()
 
     var showVoiceDialog by remember { mutableStateOf(false) }
     var showPasteDialog by remember { mutableStateOf(false) }
@@ -97,6 +102,16 @@ fun MainScreen(
     ) { uri ->
         if (uri != null) {
             viewModel.loadUri(uri)
+        }
+    }
+
+    // Destino de exportación WAV elegido por el usuario vía SAF (Fase 1):
+    // sin permisos de almacenamiento, el archivo queda donde él decida.
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("audio/x-wav")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportCurrentSpeechToAudio(uri)
         }
     }
 
@@ -198,8 +213,35 @@ fun MainScreen(
             onSelectEngine = { viewModel.setEngineType(it) },
             onSelectVoice = { viewModel.setVoice(it) },
             onPitchChanged = { viewModel.setPitch(it) },
-            onExportAudio = { viewModel.exportCurrentSpeechToAudio() },
+            onExportAudio = {
+                showVoiceDialog = false
+                exportLauncher.launch("vvc_speed_speak.wav")
+            },
             onDismiss = { showVoiceDialog = false }
+        )
+    }
+
+    // Progreso de exportación WAV con cancelación (Fase 1)
+    exportProgress?.let { progress ->
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Exportando audio WAV") },
+            text = {
+                Column {
+                    Text("Sintetizando por segmentos: ${(progress * 100).toInt()}%")
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = { },
+            dismissButton = {
+                TextButton(onClick = { viewModel.cancelExport() }) {
+                    Text("Cancelar")
+                }
+            }
         )
     }
 

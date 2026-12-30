@@ -32,6 +32,7 @@ class VvcSpeedSpeakViewModel(application: Application) : AndroidViewModel(applic
     val availableKittenVoices: List<TtsVoice> = KittenVoiceCatalog.kittenVoices
     val availableKokoroVoices: List<TtsVoice> = KokoroVoiceCatalog.kokoroVoices
     val fallbackTriggered: StateFlow<String?> = player.fallbackTriggered
+    val exportProgress: StateFlow<Float?> = player.exportProgress
 
     private val _document = MutableStateFlow(ExtractedDocument.empty())
     val document: StateFlow<ExtractedDocument> = _document.asStateFlow()
@@ -149,20 +150,34 @@ class VvcSpeedSpeakViewModel(application: Application) : AndroidViewModel(applic
         player.dismissFallbackNotice()
     }
 
-    fun exportCurrentSpeechToAudio() {
+    /**
+     * Exporta a la ubicación que el usuario eligió vía SAF (Fase 1): el
+     * archivo queda donde el usuario lo puso, no en cacheDir. El mensaje de
+     * éxito solo llega cuando todos los segmentos terminaron y el WAV final
+     * se escribió.
+     */
+    fun exportCurrentSpeechToAudio(destination: Uri) {
         val text = _document.value.fullText
         if (text.isBlank()) {
             _errorMessage.value = "No hay texto para exportar."
             return
         }
-        _exportMessage.value = "Generando archivo de audio local (WAV)..."
-        player.exportToFile(text) { file ->
-            if (file != null && file.exists()) {
-                _exportMessage.value = "Audio exportado con éxito en: ${file.name} (${file.length() / 1024} KB)"
-            } else {
-                _exportMessage.value = "No se pudo generar el archivo de audio."
-            }
+        player.exportToUri(text, destination) { result ->
+            result.fold(
+                onSuccess = { bytes ->
+                    _exportMessage.value =
+                        "Audio exportado con éxito (${bytes / 1024} KB) en la ubicación elegida."
+                },
+                onFailure = { error ->
+                    _exportMessage.value =
+                        "No se pudo generar el archivo de audio: ${error.message ?: "error desconocido"}"
+                }
+            )
         }
+    }
+
+    fun cancelExport() {
+        player.cancelExport()
     }
 
     override fun onCleared() {
